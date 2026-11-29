@@ -136,11 +136,21 @@ This file keeps track of what has been done on the dress game and what comes nex
   buttons and lace, saved it, opened the link in a fresh tab and got the same dress (screenshots side by
   side), no errors; also a tulle A-line link on two phone-sized screens. Preview only, not live yet.
 
+- 2026-11-29: Take a picture. A little portrait card (cream, with an oval window and a tiny gown sketched
+  inside) sits with the notions between Save and the seam ripper, called Picture. Tapping it takes the
+  next frame of the dress, crops it to an upright portrait round the dress, and mounts it on a cream
+  card with a thin inked border and "The Dress That Can't Decide" written underneath, like an old
+  cabinet photograph. The buttons and samples on the page aren't in the picture, just the dress in the
+  attic. On a computer it downloads as my-dress.png and the linen slip says so; on a phone the share sheet
+  opens so it can be saved to photos or sent. To fit the sixth notion on phones, the notions now sit two by
+  two under the printing blocks. Checked: took a picture in a test browser and looked at the PNG (satin
+  with bows and buttons; it came out well), and looked at a desktop screen and two phone sizes, no errors.
+  Preview only, not live yet.
+
 ## Next ideas
 
-1. A "take a picture" button (could sit next to the Save envelope)
-2. Smooth the petticoat frill, which gets ragged for a moment when the dress is flung hard
-3. Maybe let bows and lace take the chosen thread color too, instead of always ivory
-4. Maybe more prints later (gingham, a bigger rose print), or printing just the skirt or just the bodice
-5. Maybe more sleeve styles (flutter sleeves, a halter strap) and skirts (mermaid, high-low hem)
-6. Maybe a gentler change between necklines (it swaps instantly right now)
+1. Smooth the petticoat frill, which gets ragged for a moment when the dress is flung hard
+2. Maybe let bows and lace take the chosen thread color too, instead of always ivory
+3. Maybe more prints later (gingham, a bigger rose print), or printing just the skirt or just the bodice
+4. Maybe more sleeve styles (flutter sleeves, a halter strap) and skirts (mermaid, high-low hem)
+5. Maybe a gentler change between necklines (it swaps instantly right now)

@@ -112,7 +112,7 @@
   .block[aria-pressed="true"] { transform: translateY(-5px); }
   .block[aria-pressed="true"] span { background: var(--rose); color: var(--linen); }
 
-  /* notions: a ribbon bow, a card of covered buttons and a card of lace to sew onto the dress, and a seam ripper to take them off again */
+  /* notions: a ribbon bow, a card of covered buttons and a card of lace to sew onto the dress, a pattern envelope and a portrait card to keep it, and a seam ripper to take them off again */
   .notions { position: fixed; right: 22px; top: 116px; display: flex; gap: 12px; }
   .notion { background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
     font-size: 0.62rem; color: var(--ink); filter: drop-shadow(2px 3px 0 rgba(18,12,8,0.5)); transition: transform .15s ease; }
@@ -190,7 +190,7 @@
     .block { font-size: 0.54rem; }
     .block svg { width: 28px; height: 28px; }
     .block span { padding: 2px 4px 0; }
-    .notions { right: 8px; top: 206px; flex-direction: column; gap: 8px; }
+    .notions { right: 8px; top: 206px; display: grid; grid-template-columns: repeat(2, auto); gap: 8px 6px; } /* two by two too, so all six fit above the fabric samples */
     .notion { font-size: 0.54rem; }
     .notion svg { width: 30px; height: 30px; }
     .notion span { padding: 2px 4px 0; }
@@ -251,6 +251,13 @@
       <path class="flap" d="M5 9 L20.5 19.5 L35 8"/>
       <path class="sketch" d="M18.5 22 L22.5 22 L21.5 25 L26 31.5 L15 31.5 L19.5 25 Z"/>
     </svg><span>Save</span></button>
+  <button class="notion" id="snap" title="Take a picture of the dress to keep">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <path class="card" d="M8 5 L32.5 4.5 L33 35.5 L8.5 36 Z"/>
+      <ellipse class="flap" cx="20.5" cy="17.5" rx="8.5" ry="10"/>
+      <path class="sketch" d="M19 13 L22 13 L21.3 17 L25.5 24.5 L15.5 24.5 L19.7 17 Z"/>
+      <path class="eyelet" d="M13 31 L28 30.8"/>
+    </svg><span>Picture</span></button>
   <button class="notion" id="unpick" title="Unpick every bow, button and band of lace">
     <svg viewBox="0 0 40 40" aria-hidden="true">
       <path class="steel" d="M22 18 L30 10 L34 4 M30 10 L33.5 9"/>
@@ -1934,6 +1941,35 @@
         function () { say("Your dress is saved in the link in the address bar."); });
     } else say("Your dress is saved in the link in the address bar.");
   });
+  // Picture: the next frame drawn is copied onto an old-fashioned cabinet card (a cream mount with
+  // the title written underneath) and handed over as a PNG. It waits for the next frame because the
+  // 3D canvas only holds its picture just after it's drawn.
+  var wantPicture = false;
+  document.getElementById("snap").addEventListener("click", function () { wantPicture = true; });
+  function takePicture() {
+    var w = canvas.width, h = canvas.height, cw = Math.min(w, Math.round(h * 0.8)); // a portrait crop around the dress
+    var pad = Math.round(cw * 0.06), foot = Math.round(cw * 0.13);
+    var card = document.createElement("canvas"); card.width = cw + pad * 2; card.height = h + pad + foot;
+    var g = card.getContext("2d");
+    g.fillStyle = "#f3ecdc"; g.fillRect(0, 0, card.width, card.height);
+    g.drawImage(canvas, (w - cw) / 2, 0, cw, h, pad, pad, cw, h);
+    g.strokeStyle = "#33261f"; g.lineWidth = Math.max(1, cw / 400); g.strokeRect(pad, pad, cw, h); // a thin inked line round the photo
+    g.fillStyle = "#33261f"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "italic 600 " + Math.round(foot * 0.32) + "px 'Playfair Display', serif";
+    g.fillText("The Dress That Can't Decide", card.width / 2, pad + h + foot * 0.5);
+    card.toBlob(function (blob) {
+      if (!blob) { say("Sorry, the picture didn't come out. Try again?"); return; }
+      var file = new File([blob], "my-dress.png", { type: "image/png" });
+      if (navigator.canShare && window.matchMedia("(pointer: coarse)").matches && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: document.title }).catch(function () {}); // on phones, the share sheet can save it to photos
+      } else {
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-dress.png";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        say("Picture taken. It's in your downloads as my-dress.png.");
+      }
+    }, "image/png");
+  }
   window.addEventListener("hashchange", function () { location.reload(); }); // a different saved link pasted into this tab
 
   // ---------- finishing pass: soft glow, then an old-print grade with grain ----------
@@ -2011,6 +2047,7 @@
     syncSkirt(); updateBows(); updateLace(); updatePaint(dt); syncPetti(); updateSparks(dt, now / 1000); updateTrail(dt, now / 1000);
     if (finalPass) finalPass.uniforms.time.value = now / 1000;
     if (composer) composer.render(); else renderer.render(scene, camera);
+    if (wantPicture) { wantPicture = false; takePicture(); }
     requestAnimationFrame(frame);
   }
   syncSkirt(); updatePaint(0.016); syncPetti();
