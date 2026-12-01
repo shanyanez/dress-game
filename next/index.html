@@ -1194,16 +1194,26 @@
     pettiGeo.setIndex(idx);
   })();
   var petti = new THREE.Mesh(pettiGeo, trimMat); petti.frustumCulled = false; petti.castShadow = true; scene.add(petti);
+  // The frill carries on from the hem in the direction the cloth is falling. When the dress is flung
+  // hard the last bit of cloth points every which way, so each point of the frill looks at its
+  // neighbors on either side and goes the way they go on average, droops a little under its own
+  // weight, and is always cut the same length. That keeps the edge a soft wave instead of jagged flaps.
+  var HEM = (NR - 1) * M;
   function syncPetti() {
     var p = pettiGeo.attributes.position.array;
-    for (var r = 0; r < PR; r++) for (var i = 0; i <= M; i++) {
-      var o = (r * PW + i) * 3, ii = i % M, j = Math.min(NR - 1, NR - PR + 1 + r), id = j * M + ii;
-      if (r < PR - 1) { p[o] = X[id] * 0.992; p[o + 1] = Y[id] + 0.004; p[o + 2] = Z[id] * 0.992; }
-      else {
-        var b = id - M, e = 1.9 * (0.95 + 0.2 * Math.sin(ii * 6.283 * 14 / M) + 0.12 * Math.sin(ii * 6.283 * 23 / M + 1));
-        p[o] = X[id] + (X[id] - X[b]) * e; p[o + 2] = Z[id] + (Z[id] - Z[b]) * e;
-        p[o + 1] = Math.max(FLOOR - 0.008, Y[id] + (Y[id] - Y[b]) * e);
+    for (var i = 0; i <= M; i++) {
+      var ii = i % M, id = HEM + ii, o = i * 3, o2 = (PW + i) * 3;
+      p[o] = X[id] * 0.992; p[o + 1] = Y[id] + 0.004; p[o + 2] = Z[id] * 0.992;
+      var dx = 0, dy = 0, dz = 0;
+      for (var k = -4; k <= 4; k++) {
+        var n = HEM + (ii + k + M) % M;
+        dx += X[n] - X[n - M]; dy += Y[n] - Y[n - M]; dz += Z[n] - Z[n - M];
       }
+      var l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy = dy / l - 0.35; dz /= l;
+      l = Math.hypot(dx, dy, dz);
+      var e = SEG * 1.9 * (0.95 + 0.2 * Math.sin(ii * 6.283 * 14 / M) + 0.12 * Math.sin(ii * 6.283 * 23 / M + 1)) / l;
+      p[o2] = X[id] + dx * e; p[o2 + 2] = Z[id] + dz * e;
+      p[o2 + 1] = Math.max(FLOOR - 0.008, Y[id] + dy * e);
     }
     pettiGeo.attributes.position.needsUpdate = true;
     pettiGeo.computeVertexNormals();

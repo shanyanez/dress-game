@@ -147,10 +147,17 @@ This file keeps track of what has been done on the dress game and what comes nex
   with bows and buttons; it came out well), and looked at a desktop screen and two phone sizes, no errors.
   Preview only, not live yet.
 
+- 2026-12-01: A fix: the petticoat frill no longer goes ragged when the dress is flung. Before, each bit of
+  the frill just carried on the way the last scrap of cloth above it pointed, so when the hem swung up
+  hard some bits shot out sideways and the frill folded into jagged flaps. Now each bit goes the way its
+  neighbors on either side go on average, droops a little under its own weight, and is always the same
+  length, so the edge stays a soft wave. Checked in test renders while spinning (tulle from above, where
+  a jagged flap showed before and doesn't now, satin from the front, chiffon on a phone-sized screen) and
+  by grabbing and flinging the dress twice in a live browser with no errors. Preview only, not live yet.
+
 ## Next ideas
 
-1. Smooth the petticoat frill, which gets ragged for a moment when the dress is flung hard
-2. Maybe let bows and lace take the chosen thread color too, instead of always ivory
-3. Maybe more prints later (gingham, a bigger rose print), or printing just the skirt or just the bodice
-4. Maybe more sleeve styles (flutter sleeves, a halter strap) and skirts (mermaid, high-low hem)
-5. Maybe a gentler change between necklines (it swaps instantly right now)
+1. Maybe let bows and lace take the chosen thread color too, instead of always ivory
+2. Maybe more prints later (gingham, a bigger rose print), or printing just the skirt or just the bodice
+3. Maybe more sleeve styles (flutter sleeves, a halter strap) and skirts (mermaid, high-low hem)
+4. Maybe a gentler change between necklines (it swaps instantly right now)
