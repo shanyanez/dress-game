@@ -8,6 +8,16 @@ This file keeps track of what has been done on the dress game and what comes nex
   Keep the spools, and add a way to choose a custom color (for example a spool you can
   dye any shade). It should fit the sewing-room look. (Done 2026-11-14, in the preview.)
 
+- 2026-12-01: Nez wants it to feel more realistic and more like an actual game, with a much longer
+  to-do list. Nez isn't happy with how the tops (bodices) look. Nez asked for more prints, a way to
+  color bows one at a time or all together, and a cleaner, tidier set of controls. Nez pointed to the
+  cozy sewing game "Dressmaker" for how much variety a game like this can have. Use it to see how
+  many kinds of choices there are, but don't copy its look, names or screens. Its main ideas: you
+  choose bodice, sleeves, collar and skirt separately, each piece can be a different fabric, there
+  are five base cloths (cotton, linen, wool, silk, velvet), trims (buttons, bows, appliqué, lace) go
+  anywhere, and the way pieces are cut (straight or on the bias) shows in the finished dress.
+  (The list under "Next ideas" was rewritten for this.)
+
 ## Done
 
 - 2026-11-12: You can now color the bodice, skirt and trim separately. Small tags above the
@@ -157,7 +167,66 @@ This file keeps track of what has been done on the dress game and what comes nex
 
 ## Next ideas
 
-1. Maybe let bows and lace take the chosen thread color too, instead of always ivory
-2. Maybe more prints later (gingham, a bigger rose print), or printing just the skirt or just the bodice
-3. Maybe more sleeve styles (flutter sleeves, a halter strap) and skirts (mermaid, high-low hem)
-4. Maybe a gentler change between necklines (it swaps instantly right now)
+Roughly in order. One small step per run; the first few are what Nez is unhappy with now.
+
+### Tops that look real (first: Nez isn't happy with them)
+1. Rework the bodice so it reads as a sewn garment and not a smooth shell: visible princess seams and
+   darts, a pointed or rounded waist seam, a little bit of boning showing through, and shading in the
+   seams the same way the skirt folds are shaded.
+2. Bodice styles picked with pattern pieces like the necklines: Corset (laced up the back with a
+   ribbon), Fitted (the current one, improved), Peplum (a short flared frill at the waist), Wrap
+   (crossed fronts), Draped (soft gathers across the bust).
+3. More necklines: Square, Off-shoulder (a wide band across the arms), Halter, High neck, Scoop.
+4. Collars as their own choice: none, round (rounded points), pointed, standing ruffle, sailor-style
+   square, high lace collar.
+5. More sleeves: cap, flutter, short puff (improved), long fitted, bishop (full and gathered at the cuff),
+   bell, and detachable off-the-arm puffs. Give the form simple shoulders so sleeves have something to
+   sit on.
+6. A back view worth looking at: lacing, a row of buttons, or a bow at the back.
+
+### Cloth and prints
+7. More prints for the printing blocks: gingham, tartan/plaid, pinstripe, houndstooth, small and large
+   rose prints, scattered sprigs, toile-style scenes, damask, paisley, polka dots in two sizes,
+   scallops, stars. Keep them all tinted by the chosen color.
+8. Print just one part (bodice only, skirt only, trim) using the same part tags as the colors.
+9. A second color for prints (the color of the dots or flowers, not just the cloth).
+10. A different cloth for each part (e.g. velvet bodice with a tulle skirt), the way real gowns mix fabrics.
+11. Everyday cloths too: cotton, linen, wool, organza, lace-over-satin. Each should move like itself.
+12. Cut on the bias (prints go diagonal and the cloth drapes softer) as a choice.
+
+### Skirt and silhouette
+13. More skirts: mermaid, high-low hem, bubble, tiered/ruffled, slit, layered overskirt pulled up
+    in swags.
+14. A train, short or long, that trails behind on the floor.
+15. Waist choices: natural waist, empire (high), dropped; sash styles (plain, wide with a bow at the
+    back, none).
+16. Pockets, because people love dresses with pockets.
+
+### Decorations
+17. Color bows one at a time or all at once: tap a bow with a spool to dye just that one; a small
+    "all bows" tag dyes every bow together. Same for buttons and lace.
+18. Bow sizes and kinds (small, big, long tails, velvet ribbon).
+19. Appliqué: small cloth flowers, leaves, hearts or stars stitched on.
+20. Embroidery: a short stitched border or flower spray along the hem, neckline or cuffs.
+21. Scattered sequins or pearls (a light dusting, not neon glitter), and a pearl necklace for the form.
+22. Undo the last decoration (not just unpick everything).
+
+### Feeling like a real game
+23. A cleaner layout (see below), then: a rail of finished dresses you have made, kept in the browser,
+    that you can put back on the form or delete.
+24. "Inspire me": the sketchbook draws a random but matching combination (cloth, cut, colors, trims).
+25. Small sounds: a sewing machine run when a piece changes, scissors snip, a pin, cloth rustle on
+    twirl, with a mute button. Off by default on first visit.
+26. Gentle changes between choices (the bodice and sleeves fade or sew themselves in instead of popping).
+27. A dressing screen or a little stand by the window to show off the finished dress in nicer light.
+
+### Cleaner controls
+28. Fewer things on screen at once. Group everything into a few drawers of a sewing box (Cloth,
+    Cut, Color, Trims) along one edge; open one drawer at a time and close it to see the dress clearly.
+    Keep the same attic look and the same inked, stitched style for the drawers' contents.
+29. Shorten the garment label's instructions to one line, with a little "how to" tag that unfolds the rest.
+30. On phones, the drawers sit along the bottom as one row and open upward; the dress stays in view.
+31. Keep the four sewing buttons (Twirl, Shake out, Breeze, Argue) where they are; they're the toy part.
+
+### Leftovers from earlier
+32. A gentler change between necklines (it swaps instantly right now).
