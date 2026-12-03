@@ -831,7 +831,10 @@
   if (m0 && FABRICS[m0[1]]) { fabricName = m0[1]; var f0 = FABRICS[fabricName]; P = { full: f0.full, bend: f0.bend, drag: f0.drag, wind: f0.wind }; }
 
   // ---------- bodice, sash, neckline frill (turn with the form) ----------
-  var MB = 96, RB = 14, FN = 288, FR = 5;
+  // The bodice is cut into many thin strips round the body (MB) and up it (RB), fine enough that
+  // a seam can be a real little groove in the cloth rather than just a painted line.
+  var MB = 384, RB = 28, FN = 288, FR = 5;
+  var RW = torsoR(WAIST) + 0.012; // the waist, just outside the form, where the sash sits and the skirt hangs from
   var bodiceGeo = new THREE.BufferGeometry(), frillGeo = new THREE.BufferGeometry(), bodiceShade;
   // Each neckline is just the height of the bodice's top edge as you walk around the form.
   // phi is the angle around the body: 0 is the middle of the front, ±π the middle of the back.
@@ -855,20 +858,44 @@
   var n0 = /[?&]neck=(\w+)/.exec(query); if (n0 && NECKS[n0[1]]) neckName = n0[1];
   function neckY(phi) { return NECKS[neckName].y(phi); }
 
+  // A fitted bodice is sewn from panels, like a real one: a centre front, side fronts, sides and
+  // backs, closed down the middle of the back. These are where the seams fall, as angles from the
+  // centre front (t is how far up the bodice, 0 at the waist). The front seams curve out towards
+  // the armhole as they go up, the way princess seams run over the bust.
+  function seamsAt(t) { return [0.26 + 0.24 * t * t, 1.32, 2.45, Math.PI]; }
+  function bell(d, w) { return Math.exp(-(d / w) * (d / w)); }
+  // How the cloth sits at one spot: how far it stands out from plain (in meters) and how light or
+  // dark it looks there. Each seam pulls the cloth in a little and shades it; a strip of boning
+  // sewn beside it stands up as a thin ridge that catches the light; and between seams the cloth
+  // eases out a touch, so each panel reads as its own piece. Short darts on the side fronts take
+  // in the cloth at the waist, and fade out halfway up.
+  function tailor(ap, t) {
+    var s = seamsAt(t), out = 0, shade = 1, near = 9;
+    for (var q = 0; q < s.length; q++) {
+      var d = Math.abs(ap - s[q]); near = Math.min(near, d);
+      out += -0.0024 * bell(d, 0.016) + 0.0012 * bell(d - 0.042, 0.014);
+      shade += -0.3 * bell(d, 0.02) + 0.06 * bell(d - 0.042, 0.016);
+    }
+    out += 0.003 * (1 - bell(near, 0.13)) * Math.sqrt(Math.sin(Math.PI * Math.min(1, t * 1.1))); // held flat at the waist seam and the top edge
+    shade -= 0.12 * bell(near, 0.06); // the cloth turns into each seam, so it's a little darker either side
+    var dart = Math.max(0, 1 - t / 0.5), dd = Math.abs(ap - 0.82);
+    out -= 0.002 * dart * bell(dd, 0.01 + 0.012 * dart);
+    shade -= 0.22 * dart * bell(dd, 0.014 + 0.012 * dart);
+    return { out: out, shade: shade };
+  }
+
   // Builds the bodice and its ruffle for the current neckline. The first time it also sets up
   // the mesh layout; after that only the points move, so the colors already thrown stay put.
   function cutBodice() {
     var first = !bodiceGeo.attributes.position, pos = [], uv = [], pu = [], idx = [], shade = [], fp = [], fi = [];
     for (var j = 0; j <= RB; j++) for (var i = 0; i <= MB; i++) {
       var phi = (i / MB) * Math.PI * 2 - Math.PI, t = j / RB, ap = Math.abs(phi);
-      var y = WAIST + (neckY(phi) - WAIST) * t, r = torsoR(y) + 0.008;
+      var y = WAIST + (neckY(phi) - WAIST) * t, tl = tailor(ap, t), r = torsoR(y) + 0.008 + tl.out;
       pos.push(r * EX * Math.sin(phi), y, r * EZ * Math.cos(phi));
       pu.push(phi * r * (EX + EZ) / 2, y); // where this point sits on the flat cloth, in meters, for the print
       if (!first) continue;
       uv.push(i / MB, t * 0.3);
-      var seams = [0.28 + 0.22 * t, 1.3, 2.5], sd = 1; // darker lines where the panels are sewn together
-      for (var q = 0; q < 3; q++) sd -= 0.32 * Math.exp(-Math.pow((ap - seams[q]) / 0.03, 2));
-      shade.push(sd);
+      shade.push(tl.shade);
     }
     for (var i3 = 0; i3 <= FN; i3++) { // a gathered ruffle that rolls over the neckline
       var ph = (i3 / FN) * Math.PI * 2 - Math.PI, w = i3 / FN * Math.PI * 2, fy = neckY(ph), fr = torsoR(fy) + 0.008;
@@ -977,7 +1004,6 @@
   var SLEEVES = { bare: "Bare", straps: "Straps", puff: "Puff sleeves" }, sleeveName = "bare";
   var sl0 = /[?&]sleeve=(\w+)/.exec(query); if (sl0 && SLEEVES[sl0[1]]) sleeveName = sl0[1];
 
-  var RW = torsoR(WAIST) + 0.012;
   var ribbon = new THREE.MeshPhysicalMaterial({ color: sc(0xe6dcc8), roughness: 0.3, sheen: 0.5, sheenColor: white, envMapIntensity: 1.0 });
   var sash = new THREE.Mesh(new THREE.TorusGeometry(RW + 0.004, 0.011, 12, 96), ribbon);
   sash.rotation.x = Math.PI / 2; sash.scale.set(EX, EZ, 2.0); sash.position.y = WAIST; dress.add(sash);
@@ -1322,7 +1348,7 @@
     }
     g.scale.setScalar(obj === skirt ? 1.4 : 1.1); // a little bigger on the wide skirt, so it doesn't look lost
     obj.parent.add(g); // the skirt lives in the room, the bodice on the turning form; the bow goes with whichever it's on
-    var b = { g: g, pos: obj.geometry.attributes.position, f: f, w: w, side: side, twist: twist, kind: kind, on: obj === skirt ? "s" : "d", tri: tri };
+    var b = { g: g, pos: obj.geometry.attributes.position, f: f, w: w, side: side, twist: twist, kind: kind, on: obj === skirt ? "s" : "e", tri: tri };
     sewn.push(b); placeBow(b);
     if (sewn.length > MAX_SEWN) { var old = sewn.shift(); old.g.parent.remove(old.g); }
   }
@@ -1913,6 +1939,19 @@
       }
     });
   }
+  // Links saved before the bodice had seams name a triangle on the old, coarser bodice (96 strips
+  // round, 14 up, marked "d"). This finds the same spot on today's finer one and returns its
+  // triangle, changing w to the spot inside it. Each square of cloth is two triangles, so first
+  // work out where in its square the old spot was, then which new square and triangle that lands in.
+  function oldBodiceSpot(tri, w) {
+    var cell = Math.floor(tri / 2), i = cell % 96, j = Math.floor(cell / 96), u, v;
+    if (tri % 2 === 0) { u = w.y; v = w.z; } else { u = w.x + w.y; v = w.y + w.z; }
+    var U = Math.min(MB - 1e-6, (i + u) * MB / 96), V = Math.min(RB - 1e-6, (j + v) * RB / 14);
+    var ni = Math.floor(U), nj = Math.floor(V), nc = nj * MB + ni;
+    u = U - ni; v = V - nj;
+    if (u + v <= 1) { w.set(1 - u - v, u, v); return nc * 2; }
+    w.set(1 - v, u + v - 1, 1 - u); return nc * 2 + 1;
+  }
   function designLink() {
     var bits = ["f=" + fabricName, "neck=" + neckName, "sleeve=" + sleeveName, "skirt=" + skirtName, "print=" + printName,
       "colors=" + [worn.bodice, worn.skirt, worn.trim].map(paintCode).join(".")];
@@ -1930,8 +1969,10 @@
     }
     if (s) s[1].split("_").forEach(function (t) {
       var v = t.split("~"), obj = v[1] === "s" ? skirt : bodice, tri = parseInt(v[2], 10), wx = +v[3], wy = +v[4];
+      var w = new THREE.Vector3(wx, wy, 1 - wx - wy);
+      if (v[1] === "d" && tri >= 0 && tri < 96 * 14 * 2) tri = oldBodiceSpot(tri, w); // saved before the bodice was cut finer
       if (tri >= 0 && tri < obj.geometry.index.count / 3 && wx >= 0 && wy >= 0 && wx + wy <= 1.01)
-        tie(v[0] === "b" ? "bow" : "button", obj, tri, new THREE.Vector3(wx, wy, 1 - wx - wy), +v[5] < 0 ? -1 : 1, +v[6] || 0);
+        tie(v[0] === "b" ? "bow" : "button", obj, tri, w, +v[5] < 0 ? -1 : 1, +v[6] || 0);
     });
     if (l) l[1].split("_").forEach(function (r) { if (+r >= 0) layLace(+r + laceRows() / 2); }); // layLace wants the middle of the band
   }

@@ -165,14 +165,29 @@ This file keeps track of what has been done on the dress game and what comes nex
   a jagged flap showed before and doesn't now, satin from the front, chiffon on a phone-sized screen) and
   by grabbing and flinging the dress twice in a live browser with no errors. Preview only, not live yet.
 
+- 2026-12-03: The bodice now looks sewn rather than like a smooth shell (the first step on Nez's
+  "tops look real" list). It's cut from panels like a real fitted bodice: a centre front, side fronts,
+  sides and backs, closed down the middle of the back. Each seam is a real small groove in the cloth
+  with a strip of boning standing up beside it, the cloth eases out a little between seams so each
+  panel reads as its own piece, the front seams curve out over the bust like princess seams, and two
+  short darts take in the side fronts at the waist. The seams are shaded darker the same way the skirt
+  folds are, so they show on plain satin and velvet as well as on prints. To make room for this the
+  bodice is cut much finer than before; bows and buttons in links saved earlier still land in the same
+  place. Tried a pointed waist at the centre front too, but the gathers of the skirt swallowed the tip
+  and it only looked like a blunt block over the sash, so it was left out. Checked in test renders
+  (velvet and satin close up from the front, side and back, silk florals V-neck with straps, a
+  phone-sized screen with buttons down the front, and an old saved link with a bow) and in a live
+  browser: tied a bow on the bodice, saved, opened the link, same dress, no errors. Preview only, not
+  live yet.
+
 ## Next ideas
 
 Roughly in order. One small step per run; the first few are what Nez is unhappy with now.
 
 ### Tops that look real (first: Nez isn't happy with them)
-1. Rework the bodice so it reads as a sewn garment and not a smooth shell: visible princess seams and
-   darts, a pointed or rounded waist seam, a little bit of boning showing through, and shading in the
-   seams the same way the skirt folds are shaded.
+1. (Seams, boning, darts and seam shading done 2026-12-03.) Still to try: a pointed waist. It needs
+   the skirt's top gathers to start a little lower at the front (or a narrower sash) so the point
+   can lie over them instead of disappearing.
 2. Bodice styles picked with pattern pieces like the necklines: Corset (laced up the back with a
    ribbon), Fitted (the current one, improved), Peplum (a short flared frill at the waist), Wrap
    (crossed fronts), Draped (soft gathers across the bust).
