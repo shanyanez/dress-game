@@ -29,6 +29,9 @@ This file keeps track of what has been done on the dress game and what comes nex
   First try not kept; see the Done list. Nez then picked sheer layers on the outside that swirl, sharing
   film twirl clips as the feeling to aim for (movement only; nothing copied from the costume). Done.
 
+- 2026-12-03 (later): Nez tried the preview on a phone: the layers still looked empty, without
+  ruffles, and asked for a way to choose more layers. (Done the same day, in the preview.)
+
 ## Done
 
 - 2026-11-12: You can now color the bodice, skirt and trim separately. Small tags above the
@@ -241,6 +244,17 @@ This file keeps track of what has been done on the dress game and what comes nex
   rest, mid-twirl and just after the stop; lace mid-twirl; chiffon; satin unchanged; a phone-sized screen),
   no errors. Small white flaps of the hem frill show for a moment during a fast spin; they were there
   before too and could be smoothed next.
+
+- 2026-12-03 (evening, Nez asked for it): A Layers choice. A fourth pattern piece under the skirt
+  shapes (three scalloped hems laid over each other) goes None, A few, Lots each tap, for every cloth,
+  and is saved in the dress link. Lots (the new default) is five sheer layers over the skirt, dyed with
+  it, deeper inside and paler outside; each is a little further out, turned a little, and cut a little
+  shorter so you see hem after hem. Each hem is a soft ruffle that ripples round slowly, and opens out
+  and flutters when the dress spins; the layers trail and wind round in a spiral and catch up after the
+  stop. This replaces the two silk/lace/chiffon overskirts from earlier today. Checked in test renders
+  (satin at rest and mid-twirl, silk mid-twirl, close-ups of the hem, a phone-sized screen) and in a live
+  browser: tapped through None, A few and Lots on velvet, saved a link with "A few", twirled, no errors.
+  Preview only, not live yet.
 
 ## Next ideas
 
