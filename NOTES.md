@@ -32,6 +32,13 @@ This file keeps track of what has been done on the dress game and what comes nex
 - 2026-12-03 (later): Nez tried the preview on a phone: the layers still looked empty, without
   ruffles, and asked for a way to choose more layers. (Done the same day, in the preview.)
 
+- 2026-12-03 (evening): Nez sent a recording where the dress looked like a flat pink blob from above, and
+  said it needs a new approach. Nez shared pictures from a cozy dressmaking game as the feel to aim for
+  (rich pieces, trims, decorations; ideas only, nothing copied), and agreed to: drop the real cloth
+  simulation for shaped skirts with an animated twirl; a plain backdrop the player can choose (plain
+  colors, gradients, her own colors, or a photo from the phone). It's for a friend who can't install
+  apps or play complicated games. Nez will publish it if it works, or keep the old one if not.
+
 ## Done
 
 - 2026-11-12: You can now color the bodice, skirt and trim separately. Small tags above the
@@ -256,7 +263,39 @@ This file keeps track of what has been done on the dress game and what comes nex
   browser: tapped through None, A few and Lots on velvet, saved a link with "A few", twirled, no errors.
   Preview only, not live yet.
 
+- 2026-12-03 (evening): A new version, built from scratch, at v2/index.html (its own test page; the
+  live page and next/ are untouched). What's in it:
+  - A proper dress form measured like a real one (hips, waist, bust, wide shallow shoulders, neck) on a
+    brass pole. The bodice is fitted to it with the panel seams and boning; four necklines.
+  - Skirts are shaped on purpose instead of simulated: Ball gown, A-line, Mermaid, each drawn as its
+    outline from the side, with hand-gathered-looking folds shaded dark in the hollows. Switching eases
+    from one shape to the other.
+  - The twirl is worked out from a few rules: bands of cloth down the skirt are tied by springs, so the
+    hem lags and the folds wind into a spiral, then swings past and back when it stops; the hem flares and
+    lifts with speed. Weight per cloth changes how it moves. Drag the dress to spin it by hand.
+  - A ruffled petticoat underneath shows when the hem lifts; a gathered ruffle finishes the hem; sheer
+    layers (None, A few, Lots) with ruffled hems trail round when it spins.
+  - Eight cloths (satin, silk, taffeta, velvet, chiffon, tulle, lace, sequins), colors per part (whole
+    dress, bodice, skirt, layers, trim) with a mix-your-own spool.
+  - Backdrops: plain colors, soft fades, your own two colors, or a photo from the phone (it stays on the
+    phone). The floor is invisible except for the dress's shadow.
+  - Controls live in a sewing box along the bottom with four drawers (Shape, Cloth, Color, Backdrop), one
+    open at a time, so nothing covers the dress; the camera is fixed a little low, like a gown photo.
+  Checked in test renders on a computer and a phone-sized screen, a twirl frame by frame (silk, satin with
+  lots of layers), every drawer clicked through, mermaid and A-line, no errors.
+  Not yet carried over from the old version: bows, buttons, lace bands, prints, sleeves and straps,
+  save-as-link, take-a-picture.
+
 ## Next ideas
+
+### For the new version (v2), in order
+1. Carry over save-as-link and take-a-picture.
+2. Sleeves (puff, bell, off-shoulder) now that the form has shoulders.
+3. Trims along edges: lace edging, pearl piping, ruffles on necklines and tiers.
+4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
+5. Overskirts: open-front, draped swags, tiers; color fades and prints.
+
+### Older list (for the first version)
 
 Roughly in order. One small step per run; the first few are what Nez is unhappy with now.
 

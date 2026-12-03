@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Dress That Can't Decide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  /* The dress stands on its form in front of a plain backdrop (any color, a soft gradient, or a photo).
+     Everything you change lives in a sewing box along the bottom: a row of drawers, one open at a time,
+     so the controls never sit on top of the dress. Single light theme by choice: it's a sewing room. */
+  :root {
+    color-scheme: light;
+    --linen: #f3ecdc;
+    --tissue: #e8dcc0;
+    --ink: #33261f;
+    --ink-soft: #6a5847;
+    --rose: #a2454e;
+    --wood: #5b4534;
+    --wood-dark: #3b2b20;
+    --brass: #c8b07a;
+    --panel: 190px;
+    --font-display: "Playfair Display", "Iowan Old Style", Georgia, serif;
+    --font-type: "Special Elite", "Courier New", monospace;
+    --drop: 2px 3px 0 rgba(18, 12, 8, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: #2a211b; color: var(--ink); font-family: var(--font-type); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; }
+
+  #backdrop { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 38%, #8a7462, #4a3a2e 70%, #2f251e); background-size: cover; background-position: center; transition: background 0.4s; }
+  #stage { position: fixed; left: 0; top: 0; width: 100%; height: calc(100% - var(--panel)); display: block; touch-action: none; cursor: grab; }
+  #stage.spinning { cursor: grabbing; }
+  /* a very faint paper grain over everything, so it feels made by hand rather than printed */
+  .grain { position: fixed; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  /* the title is a woven garment label, stitched on */
+  .label { position: fixed; top: 12px; left: 12px; background: var(--linen); padding: 8px 14px 7px; box-shadow: var(--drop); max-width: 60vw;
+    outline: 1.5px dashed var(--rose); outline-offset: -5px; }
+  .label h1 { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 1.15rem; line-height: 1.1; }
+  .label p { margin: 3px 0 0; font-size: 0.68rem; color: var(--ink-soft); }
+
+  /* Twirl is a big sewing button: four holes, a thread through them */
+  #twirl { position: fixed; top: 10px; right: 12px; background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  #twirl b { width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9a3a6, #a97a7c 60%, #7d5658); box-shadow: var(--drop), inset 0 0 0 3px rgba(255,255,255,0.18);
+    position: relative; transition: transform 0.2s; }
+  #twirl b::before { content: ""; position: absolute; inset: 0; margin: auto; width: 22px; height: 22px;
+    background: radial-gradient(circle, var(--ink) 0 3.4px, transparent 4px) 0 0 / 11px 11px; }
+  #twirl:hover b, #twirl:focus-visible b { transform: rotate(25deg); }
+  #twirl span { background: var(--linen); padding: 2px 7px 0; font-size: 0.8rem; box-shadow: var(--drop); }
+
+  /* ---------- the sewing box ---------- */
+  .box { position: fixed; left: 0; right: 0; bottom: 0; height: var(--panel); display: flex; flex-direction: column;
+    background: linear-gradient(var(--wood), var(--wood-dark)); border-top: 3px solid #2a1e16; box-shadow: 0 -6px 18px rgba(0,0,0,0.35);
+    padding-bottom: env(safe-area-inset-bottom); }
+  .drawers { display: flex; gap: 6px; padding: 8px 10px 0; }
+  .drawer { flex: 1; min-width: 0; border: 0; cursor: pointer; padding: 6px 4px 5px; background: linear-gradient(#7a5d45, #5f4735); color: var(--linen);
+    border-radius: 6px 6px 0 0; font-size: 0.82rem; position: relative; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12); }
+  .drawer::after { content: ""; display: block; width: 26px; height: 5px; margin: 4px auto 0; border-radius: 3px; background: var(--brass); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  .drawer[aria-selected="true"] { background: var(--linen); color: var(--ink); }
+  .drawer[aria-selected="true"]::after { background: var(--rose); }
+  .tray { flex: 1; min-height: 0; margin: 0 10px 8px; background: var(--linen); border-radius: 0 0 6px 6px; overflow-x: auto; overflow-y: hidden;
+    display: flex; align-items: stretch; gap: 18px; padding: 8px 12px; scrollbar-width: thin; }
+  .tray[hidden] { display: none; }
+  .group { display: flex; flex-direction: column; gap: 4px; flex: none; }
+  .group h2 { margin: 0; font-size: 0.66rem; font-weight: normal; color: var(--ink-soft); letter-spacing: 0.06em; text-transform: uppercase; }
+  .row { display: flex; gap: 10px; align-items: center; flex: 1; }
+
+  /* a choice in a drawer: a little picture with a stitched tag underneath */
+  .pick { background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none; transition: transform 0.15s; }
+  .pick:hover { transform: translateY(-2px); }
+  .pick span { font-size: 0.68rem; padding: 2px 5px 0; background: #fff8ea; box-shadow: 1px 1px 0 rgba(0,0,0,0.25); white-space: nowrap; }
+  .pick[aria-pressed="true"] span { background: var(--rose); color: var(--linen); }
+  .pick:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+  .piece svg { width: 46px; height: 46px; display: block; overflow: visible; }
+  .piece .tissue { fill: var(--tissue); stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; }
+  .piece .sew { fill: none; stroke: var(--ink-soft); stroke-width: 0.9; stroke-dasharray: 2.2 2; }
+  .piece .pin { fill: var(--brass); stroke: var(--ink); stroke-width: 0.9; }
+  .piece[aria-pressed="true"] .pin { fill: var(--rose); }
+  .swatch i { display: block; width: 52px; height: 44px; box-shadow: var(--drop); }
+  .swatch[aria-pressed="true"] i { outline: 2px solid var(--rose); outline-offset: 2px; }
+  .tag { border: 0; cursor: pointer; background: #fff8ea; padding: 5px 8px 3px; font-size: 0.72rem; box-shadow: 1px 1px 0 rgba(0,0,0,0.25); white-space: nowrap; }
+  .tag[aria-pressed="true"] { background: var(--rose); color: var(--linen); }
+  .tags { display: grid; grid-template-columns: repeat(3, auto); gap: 5px; align-content: center; }
+  .spool i { display: block; width: 26px; height: 46px; position: relative;
+    background: linear-gradient(90deg, rgba(0,0,0,0.25), transparent 30%, rgba(255,255,255,0.25) 55%, transparent 70%, rgba(0,0,0,0.3)), var(--c);
+    border-radius: 2px; margin: 0 4px; }
+  .spool i::before, .spool i::after { content: ""; position: absolute; left: -5px; right: -5px; height: 6px; background: #d9c9a6; border: 1px solid var(--ink); border-radius: 2px; }
+  .spool i::before { top: -3px; } .spool i::after { bottom: -3px; }
+  .spool[aria-pressed="true"] { transform: translateY(-4px); }
+  .spool input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .tile i { display: block; width: 44px; height: 44px; border-radius: 4px; box-shadow: var(--drop); background: var(--c); outline: 1.5px dashed rgba(255,255,255,0.5); outline-offset: -5px; background-size: cover; background-position: center; }
+  .tile[aria-pressed="true"] i { outline: 2px solid var(--rose); outline-offset: 2px; }
+  .mine { display: flex; gap: 6px; align-items: center; }
+  .mine label { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.62rem; cursor: pointer; }
+  .mine input[type=color] { width: 36px; height: 30px; border: 1px solid var(--ink); padding: 0; background: none; cursor: pointer; }
+  .file { position: relative; }
+  .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  @media (max-width: 640px) {
+    :root { --panel: 196px; }
+    .label h1 { font-size: 0.98rem; }
+    .label p { display: none; }
+    #twirl b { width: 50px; height: 50px; }
+    .drawer { font-size: 0.74rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pick, #twirl b { transition: none; } }
+</style>
+</head>
+<body>
+<div id="backdrop"></div>
+<canvas id="stage" aria-label="A gown on a dress form. Drag it sideways to spin it."></canvas>
+<div class="grain"></div>
+
+<div class="label">
+  <h1>The Dress That Can't Decide</h1>
+  <p>Drag the dress to spin it. Open the drawers below to sew your own.</p>
+</div>
+<button id="twirl" aria-label="Twirl"><b></b><span>Twirl</span></button>
+
+<div class="box">
+  <div class="drawers" role="tablist" aria-label="Sewing box">
+    <button class="drawer" role="tab" id="d-shape" aria-controls="t-shape">Shape</button>
+    <button class="drawer" role="tab" id="d-cloth" aria-controls="t-cloth">Cloth</button>
+    <button class="drawer" role="tab" id="d-color" aria-controls="t-color">Color</button>
+    <button class="drawer" role="tab" id="d-back" aria-controls="t-back">Backdrop</button>
+  </div>
+  <div class="tray" role="tabpanel" id="t-shape" aria-labelledby="d-shape">
+    <div class="group"><h2>Skirt</h2><div class="row" id="skirts"></div></div>
+    <div class="group"><h2>Neckline</h2><div class="row" id="necks"></div></div>
+    <div class="group"><h2>Sheer layers</h2><div class="row" id="layers"></div></div>
+  </div>
+  <div class="tray" role="tabpanel" id="t-cloth" aria-labelledby="d-cloth" hidden>
+    <div class="group"><h2>Cloth</h2><div class="row" id="cloths"></div></div>
+  </div>
+  <div class="tray" role="tabpanel" id="t-color" aria-labelledby="d-color" hidden>
+    <div class="group"><h2>Dye which part</h2><div class="tags" id="parts"></div></div>
+    <div class="group"><h2>Thread</h2><div class="row" id="spools"></div></div>
+  </div>
+  <div class="tray" role="tabpanel" id="t-back" aria-labelledby="d-back" hidden>
+    <div class="group"><h2>Plain</h2><div class="row" id="plains"></div></div>
+    <div class="group"><h2>Soft fade</h2><div class="row" id="fades"></div></div>
+    <div class="group"><h2>Your own</h2><div class="row">
+      <div class="mine">
+        <label>top<input type="color" id="mineA" value="#e9c7cf"></label>
+        <label>bottom<input type="color" id="mineB" value="#6d5a7a"></label>
+      </div>
+      <button class="pick tile" id="mineUse" aria-pressed="false"><i style="--c: linear-gradient(#e9c7cf, #6d5a7a)"></i><span>Use these</span></button>
+      <label class="pick tile file" id="photo"><i style="--c: repeating-linear-gradient(45deg, #d9c9a6 0 6px, #cdbb95 6px 12px)"></i><span>Photo</span><input type="file" accept="image/*" aria-label="Use a photo as the backdrop"></label>
+    </div></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(function () {
+  "use strict";
+  var query = location.search + "&" + location.hash.slice(1);
+  function opt(name) { var m = new RegExp("[?&]" + name + "=([\\w-]+)").exec(query); return m && m[1]; }
+  function rng(seed) { return function () { seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function smooth(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+  // ---------- stage ----------
+  var canvas = document.getElementById("stage");
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0x000000, 0); // see-through, so the backdrop behind the page shows
+  var MAXA = renderer.capabilities.getMaxAnisotropy();
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  // A soft studio room for the cloth to reflect, so satin and sequins have something to shine with.
+  var pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+
+  // Lighting like a photo studio: a warm key light from the front left (it casts the shadow), a
+  // cool light from behind to pick out the edges of the cloth, and a soft fill.
+  scene.add(new THREE.HemisphereLight(0xfff4e8, 0x6b5a4c, 0.5));
+  var key = new THREE.DirectionalLight(0xfff0dc, 1.5); key.position.set(-2.2, 4, 3); key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = key.shadow.camera.bottom = -1.6; key.shadow.camera.right = key.shadow.camera.top = 1.6;
+  key.shadow.camera.far = 12; key.shadow.bias = -0.0005; key.shadow.radius = 6; scene.add(key);
+  var rim = new THREE.DirectionalLight(0xdfe8ff, 0.9); rim.position.set(2.5, 2.5, -3); scene.add(rim);
+  var fill = new THREE.DirectionalLight(0xffe6dc, 0.35); fill.position.set(3, 1, 2); scene.add(fill);
+  // The floor is invisible except for the dress's shadow on it, so the dress stands on any backdrop.
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: 0.3 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  var contact = (function () { // and a soft dark patch right under the hem, where light can't get in
+    var c = document.createElement("canvas"); c.width = c.height = 128;
+    var g = c.getContext("2d"), grad = g.createRadialGradient(64, 64, 10, 64, 64, 64);
+    grad.addColorStop(0, "rgba(0,0,0,0.5)"); grad.addColorStop(0.6, "rgba(0,0,0,0.25)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.002; scene.add(m); return m;
+  })();
+
+  // ---------- cloth textures, drawn in code ----------
+  // Real cloth is woven from threads, which is what keeps it from looking like plastic. This draws a
+  // tiny bumpy surface and turns it into a normal map: "threads" are rows of weft (satin's long
+  // floats, silk's uneven slubs), "crepe" is a fine crinkle all over (chiffon's twist, velvet's pile).
+  function clothGrain(threads, slub, crepe, rx, ry) {
+    var N = 256, h = new Float32Array(N * N), R = rng(11), rows = [];
+    for (var r = 0; r < N / 4; r++) rows.push({ p: R() * 6.283, a: 0.6 + R() * 0.8, f1: 1 + Math.floor(R() * 3), f2: 3 + Math.floor(R() * 5), q: R() * 6.283 });
+    var noise = new Float32Array(N * N); for (var n = 0; n < N * N; n++) noise[n] = R() - 0.5;
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      var row = rows[y >> 2], u = x / N * 6.283;
+      var thick = 1 + slub * (Math.sin(u * row.f1 + row.p) * 0.6 + Math.sin(u * row.f2 + row.q) * 0.4);
+      var c = 0; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) c += noise[((y + dy + N) % N) * N + (x + dx + N) % N];
+      h[y * N + x] = threads * row.a * thick * Math.sin((y % 4) / 4 * 3.1416) + crepe * c / 3;
+    }
+    return heightToNormals(h, N, rx || 40, ry || 30);
+  }
+  function heightToNormals(h, N, rx, ry) {
+    var cv = document.createElement("canvas"); cv.width = cv.height = N;
+    var g = cv.getContext("2d"), img = g.createImageData(N, N);
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      var nx = h[y * N + (x + N - 1) % N] - h[y * N + (x + 1) % N], ny = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x];
+      var l = Math.hypot(nx, ny, 1), o = (y * N + x) * 4;
+      img.data[o] = 128 + 127 * nx / l; img.data[o + 1] = 128 + 127 * ny / l; img.data[o + 2] = 255 / l; img.data[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = MAXA;
+    return t;
+  }
+  function sequinNormals() { // overlapping little round mirrors, each tipped a slightly different way
+    var c = document.createElement("canvas"); c.width = c.height = 256;
+    var g = c.getContext("2d"), R = rng(5); g.fillStyle = "rgb(128,128,255)"; g.fillRect(0, 0, 256, 256);
+    for (var r = 0; r < 8; r++) for (var q = 0; q < 8; q++) {
+      var nx = R() - 0.5, ny = R() - 0.5, nz = Math.sqrt(Math.max(0.1, 1 - nx * nx - ny * ny));
+      g.fillStyle = "rgb(" + Math.round(128 + nx * 127) + "," + Math.round(128 + ny * 127) + "," + Math.round(nz * 255) + ")";
+      var x = q * 32 + (r % 2 ? 16 : 0) + 16, y = r * 32 + 16;
+      for (var w = -1; w <= 1; w++) { g.beginPath(); g.arc(x + w * 256, y, 14.5, 0, 6.283); g.fill(); }
+    }
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(70, 40); t.anisotropy = MAXA;
+    return t;
+  }
+  function laceAlpha() { // a fine net with little flowers worked into it; white is thread, grey is the holes
+    var c = document.createElement("canvas"); c.width = c.height = 512;
+    var g = c.getContext("2d"); g.fillStyle = "#555"; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = "rgba(255,255,255,0.85)"; g.lineWidth = 1.6;
+    for (var d = -512; d < 1024; d += 16) { g.beginPath(); g.moveTo(d, 0); g.lineTo(d + 512, 512); g.stroke(); g.beginPath(); g.moveTo(d, 512); g.lineTo(d + 512, 0); g.stroke(); }
+    g.fillStyle = "#fff"; g.strokeStyle = "#fff";
+    function rosette(x, y, r) {
+      for (var p = 0; p < 6; p++) { var a = p / 6 * 6.283; g.beginPath(); g.ellipse(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.42, r * 0.22, a, 0, 6.283); g.fill(); }
+      g.beginPath(); g.arc(x, y, r * 0.2, 0, 6.283); g.fill();
+      g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, r * 1.12, 0, 6.283); g.stroke();
+      for (var q = 0; q < 12; q++) { var b = q / 12 * 6.283; g.beginPath(); g.arc(x + Math.cos(b) * r * 1.32, y + Math.sin(b) * r * 1.32, 2.6, 0, 6.283); g.fill(); }
+    }
+    for (var iy = 0; iy < 3; iy++) for (var ix = 0; ix < 3; ix++) { rosette(ix * 256, iy * 256, 46); rosette(ix * 256 + 128, iy * 256 + 128, 34); }
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 10); t.anisotropy = MAXA;
+    return t;
+  }
+
+  // ---------- the cloths ----------
+  // look: how the material shines. weight: how heavy a whole skirt of it is, from chiffon to sequins;
+  // heavy cloth is slow to start turning and swings in big slow folds, light cloth flies out and
+  // ripples. folds: how deep it falls in folds. sheer: you see through it to a lining underneath.
+  var grain = { satin: clothGrain(0.9, 0.1, 0.05), silk: clothGrain(0.6, 0.8, 0.08), crepe: clothGrain(0, 0, 0.9), pile: clothGrain(0, 0, 1) };
+  var sequins = sequinNormals(), lace = laceAlpha();
+  var CLOTHS = {
+    satin: { label: "Satin", sw: "linear-gradient(120deg,#b9717f,#f1d3d8 42%,#a85e6d 58%,#dfa9b2)", weight: 0.6, folds: 1,
+      look: { roughness: 0.32, specularIntensity: 0.9, sheen: 1, sheenRoughness: 0.3, normalMap: grain.satin, normalScale: 0.25 } },
+    silk: { label: "Silk", sw: "linear-gradient(120deg,#f0c2d6,#cfe2f3 38%,#f5edc6 62%,#d7c5ee)", weight: 0.3, folds: 0.9,
+      look: { roughness: 0.34, specularIntensity: 0.7, sheen: 1, sheenRoughness: 0.3, iridescence: 0.3, iridescenceIOR: 1.5, iridescenceThicknessRange: [250, 500], normalMap: grain.silk, normalScale: 0.3 } },
+    taffeta: { label: "Taffeta", sw: "linear-gradient(120deg,#7f6a9e,#c7a0b8 45%,#6c8aa8 60%,#b38bb0)", weight: 0.5, folds: 1.3,
+      look: { roughness: 0.42, specularIntensity: 0.8, sheen: 0.6, sheenRoughness: 0.4, iridescence: 0.55, iridescenceIOR: 1.7, iridescenceThicknessRange: [300, 650], normalMap: grain.satin, normalScale: 0.2 } },
+    velvet: { label: "Velvet", sw: "radial-gradient(circle at 35% 30%,#a9596c,#662a3b)", weight: 0.9, folds: 0.9, darken: 0.55,
+      look: { roughness: 1, specularIntensity: 0.08, sheen: 1, sheenRoughness: 0.4, normalMap: grain.pile, normalScale: 0.2 } },
+    chiffon: { label: "Chiffon", sw: "radial-gradient(circle at 40% 35%,rgba(255,255,255,.8),rgba(196,130,146,.6) 70%)", weight: 0.1, folds: 0.8, sheer: 0.5,
+      look: { roughness: 0.78, specularIntensity: 0.2, sheen: 0.8, sheenRoughness: 0.55, normalMap: grain.crepe, normalScale: 0.35 } },
+    tulle: { label: "Tulle", sw: "repeating-linear-gradient(45deg,rgba(47,36,28,.35) 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,rgba(47,36,28,.35) 0 1px,transparent 1px 5px),#e3b9c3", weight: 0.25, folds: 0.6, sheer: 0.42,
+      look: { roughness: 0.9, specularIntensity: 0.2, sheen: 0.7, sheenRoughness: 0.6 } },
+    lace: { label: "Lace", sw: "radial-gradient(circle,#fff 0 2px,transparent 2.5px) 0 0/9px 9px,radial-gradient(circle,#fff 0 1px,transparent 1.5px) 4.5px 4.5px/9px 9px,#c78c9a", weight: 0.4, folds: 0.9, lace: true,
+      look: { roughness: 0.8, specularIntensity: 0.3, sheen: 0.5, sheenRoughness: 0.6, alphaMap: lace, alphaTest: 0.5 } },
+    sequin: { label: "Sequins", sw: "radial-gradient(circle,#ffe9ee 0 1.6px,transparent 2.2px) 0 0/6px 6px,linear-gradient(135deg,#b46a79,#e7b4bd)", weight: 1, folds: 0.7,
+      look: { roughness: 0.28, metalness: 0.8, normalMap: sequins, normalScale: 1, envMapIntensity: 1.7 } }
+  };
+  var white = new THREE.Color(1, 1, 1);
+  // Makes the material for one part of the dress in the chosen cloth and dye.
+  // "pale" lightens it (the sheer layers are paler than the skirt), "see" sets how see-through.
+  function clothMat(cloth, dye, pale, see) {
+    // (colors are picked as they look on screen; the renderer works in "linear" light, so convert)
+    var L = cloth.look, base = new THREE.Color(dye).convertSRGBToLinear(), col = base.clone().lerp(white, pale || 0);
+    if (cloth.darken) col.multiplyScalar(cloth.darken); // velvet's pile swallows light face-on
+    var o = { color: col, vertexColors: true, side: THREE.DoubleSide, roughness: L.roughness, metalness: L.metalness || 0,
+      specularIntensity: L.specularIntensity === undefined ? 0.5 : L.specularIntensity, envMapIntensity: L.envMapIntensity || 0.6 };
+    if (L.sheen) { o.sheen = L.sheen; o.sheenRoughness = L.sheenRoughness; o.sheenColor = base.clone().lerp(white, cloth.darken ? 0.35 : 0.3); }
+    if (L.iridescence) { o.iridescence = L.iridescence; o.iridescenceIOR = L.iridescenceIOR; o.iridescenceThicknessRange = L.iridescenceThicknessRange; }
+    if (L.normalMap) { o.normalMap = L.normalMap; o.normalScale = new THREE.Vector2(L.normalScale, L.normalScale); }
+    if (L.alphaMap) { o.alphaMap = L.alphaMap; o.alphaTest = L.alphaTest; }
+    if (see !== undefined) { o.transparent = true; o.opacity = see; o.depthWrite = false; }
+    return new THREE.MeshPhysicalMaterial(o);
+  }
+
+  // ---------- the dress form ----------
+  // The form is measured like a real one: at each height above the waist, how wide it is (half-width),
+  // how deep in front and how deep behind (the bust comes forward, the back is flatter). The shoulders
+  // are wide and shallow, then it narrows to the neck. Everything else is fitted to this.
+  var W = 1.02; // the waist, in meters above the floor
+  var FORM = [
+    [-0.26, 0.172, 0.122, 0.122], [-0.13, 0.178, 0.13, 0.13], [0, 0.122, 0.09, 0.09], [0.09, 0.134, 0.104, 0.098],
+    [0.18, 0.15, 0.134, 0.104], [0.25, 0.156, 0.118, 0.1], [0.31, 0.172, 0.094, 0.088], [0.355, 0.164, 0.08, 0.08],
+    [0.39, 0.104, 0.066, 0.066], [0.42, 0.054, 0.05, 0.05], [0.5, 0.046, 0.044, 0.044]
+  ];
+  function formAt(dy) { // a smooth curve through the measurements (each column of the table separately)
+    var T = FORM, n = T.length;
+    if (dy <= T[0][0]) return T[0].slice(1); if (dy >= T[n - 1][0]) return T[n - 1].slice(1);
+    var i = 0; while (T[i + 1][0] < dy) i++;
+    var h = T[i + 1][0] - T[i][0], s = (dy - T[i][0]) / h, s2 = s * s, s3 = s2 * s, out = [];
+    for (var k = 1; k < 4; k++) {
+      var p0 = T[i][k], p1 = T[i + 1][k];
+      var m0 = i > 0 ? (p1 - T[i - 1][k]) / (T[i + 1][0] - T[i - 1][0]) : (p1 - p0) / h;
+      var m1 = i + 2 < n ? (T[i + 2][k] - p0) / (T[i + 2][0] - T[i][0]) : (p1 - p0) / h;
+      out.push((2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * h * m0 + (3 * s2 - 2 * s3) * p1 + (s3 - s2) * h * m1);
+    }
+    return out;
+  }
+  // A point on the form (or "extra" meters outside it) at height dy above the waist, angle phi around
+  // (0 is the middle of the front). The cross-section is a slightly squared oval, for the shoulders.
+  function onForm(dy, phi, extra, out) {
+    var f = formAt(dy), c = Math.cos(phi), s = Math.sin(phi), b = f[2] + (f[1] - f[2]) * (0.5 + 0.5 * c);
+    out.x = (f[0] + extra) * Math.sign(s) * Math.pow(Math.abs(s), 0.85);
+    out.z = (b + extra) * Math.sign(c) * Math.pow(Math.abs(c), 0.85);
+    out.y = W + dy;
+    return out;
+  }
+  // A grid of points over a surface, with the first and last columns meeting at the back. "at(i, j, out)"
+  // places each point; the seam where the two ends meet shares its shading so no line shows.
+  function grid(cols, rows) {
+    var g = new THREE.BufferGeometry(), idx = [], uv = [];
+    for (var j = 0; j < rows; j++) for (var i = 0; i <= cols; i++) uv.push(i / cols, j / (rows - 1));
+    for (var j2 = 0; j2 < rows - 1; j2++) for (var i2 = 0; i2 < cols; i2++) {
+      var a = j2 * (cols + 1) + i2, b = a + 1, c = a + cols + 1, d = c + 1; idx.push(a, c, b, b, c, d);
+    }
+    var n = (cols + 1) * rows;
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.userData = { cols: cols, rows: rows };
+    return g;
+  }
+  function finish(g) { // after the points have moved: work out the shading, and hide the seam
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+    var n = g.attributes.normal.array, C = g.userData.cols;
+    for (var j = 0; j < g.userData.rows; j++) {
+      var s = j * (C + 1) * 3, e = s + C * 3;
+      for (var k = 0; k < 3; k++) n[s + k] = n[e + k] = (n[s + k] + n[e + k]) / 2;
+    }
+    g.attributes.normal.needsUpdate = true;
+  }
+
+  var dress = new THREE.Group(); scene.add(dress); // the form and bodice turn together
+  var P = new THREE.Vector3(), Q = new THREE.Vector3();
+  var formGeo = grid(64, 60);
+  (function () {
+    var p = formGeo.attributes.position.array;
+    for (var j = 0; j < 60; j++) for (var i = 0; i <= 64; i++) {
+      onForm(-0.26 + 0.76 * j / 59, -Math.PI + 2 * Math.PI * i / 64, 0, P); P.toArray(p, (j * 65 + i) * 3);
+    }
+    finish(formGeo);
+  })();
+  var linen = new THREE.MeshStandardMaterial({ color: new THREE.Color(0xe6dac4).convertSRGBToLinear(), roughness: 0.9, envMapIntensity: 0.5 });
+  var form = new THREE.Mesh(formGeo, linen); form.castShadow = true; dress.add(form);
+  var brass = new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.3, metalness: 1 });
+  var wood = new THREE.MeshStandardMaterial({ color: 0x5a3d2b, roughness: 0.5 });
+  var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.012, 32), brass); cap.position.y = W + 0.505; dress.add(cap);
+  var knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 24, 16), wood); knob.position.y = W + 0.53; dress.add(knob);
+  var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, W - 0.26, 16), brass); pole.position.y = (W - 0.26) / 2; dress.add(pole);
+
+  // ---------- bodice ----------
+  // Necklines, as how high the top edge is above the waist all the way round (phi 0 is the front).
+  function bell(d, w) { return Math.exp(-(d / w) * (d / w)); }
+  var NECKS = {
+    sweetheart: { label: "Sweetheart", y: function (phi) { var front = (1 + Math.cos(phi)) / 2; return 0.215 + 0.045 * front + 0.034 * bell(Math.abs(phi) - 0.5, 0.28) - 0.03 * bell(phi, 0.2); } },
+    straight: { label: "Straight", y: function (phi) { return 0.225 + 0.035 * (1 + Math.cos(phi)) / 2; } },
+    vee: { label: "V-neck", y: function (phi) { var front = (1 + Math.cos(phi)) / 2; return 0.24 + 0.07 * front - 0.13 * Math.max(0, 1 - Math.abs(phi) / 0.75); } },
+    square: { label: "Square", y: function (phi) { var a = Math.abs(phi); return 0.215 + 0.065 * smooth(0.5, 0.6, a) - 0.035 * smooth(1.8, 2.6, a); } } // straight across, then square corners up to the sides
+  };
+  var NECK_PIECES = {
+    sweetheart: "M8 14 Q14 6 25 13 Q36 6 42 14 L40 44 L10 44 Z", straight: "M8 10 L42 10 L40 44 L10 44 Z",
+    vee: "M8 8 L25 28 L42 8 L40 44 L10 44 Z", square: "M8 8 L15 8 L15 19 L35 19 L35 8 L42 8 L40 44 L10 44 Z"
+  };
+  var neckName = NECKS[opt("neck")] ? opt("neck") : "sweetheart";
+  // A fitted bodice is sewn from panels. The seams pull the cloth in a little and shade it, a strip of
+  // boning beside each stands up as a thin ridge, and between seams the cloth eases out a touch.
+  function tailor(ap, t) {
+    var s = [0.3 + 0.24 * t * t, 1.38, 2.45, Math.PI], out = 0, shade = 1, near = 9;
+    for (var q = 0; q < 4; q++) {
+      var d = Math.abs(ap - s[q]); near = Math.min(near, d);
+      out += -0.0024 * bell(d, 0.016) + 0.0012 * bell(d - 0.042, 0.014);
+      shade += -0.3 * bell(d, 0.02) + 0.06 * bell(d - 0.042, 0.016);
+    }
+    out += 0.003 * (1 - bell(near, 0.13)) * Math.sqrt(Math.sin(Math.PI * Math.min(1, t * 1.1)));
+    shade -= 0.12 * bell(near, 0.06);
+    return { out: out, shade: shade };
+  }
+  var MB = 240, RB = 26, bodiceGeo = grid(MB, RB + 1);
+  var FN = 300, FR = 5, frillGeo = grid(FN, FR); // the gathered ruffle that rolls over the neckline
+  function cutBodice() {
+    var p = bodiceGeo.attributes.position.array, c = bodiceGeo.attributes.color.array, f = frillGeo.attributes.position.array;
+    for (var j = 0; j <= RB; j++) for (var i = 0; i <= MB; i++) {
+      var phi = -Math.PI + 2 * Math.PI * i / MB, t = j / RB, tl = tailor(Math.abs(phi), t), o = (j * (MB + 1) + i) * 3;
+      onForm(NECKS[neckName].y(phi) * t, phi, 0.007 + tl.out, P); P.toArray(p, o);
+      c[o] = c[o + 1] = c[o + 2] = tl.shade;
+    }
+    for (var i2 = 0; i2 <= FN; i2++) {
+      var ph = -Math.PI + 2 * Math.PI * i2 / FN, w = 2 * Math.PI * i2 / FN, ny = NECKS[neckName].y(ph);
+      onForm(ny, ph, 0.007, P); onForm(ny, ph, 0.03, Q); Q.sub(P).normalize(); // straight out from the form here
+      var gath = Math.sin(w * 30 + 1.5 * Math.sin(w * 5));
+      for (var k = 0; k < FR; k++) {
+        var tk = k / (FR - 1), out = 0.004 + 0.035 * tk + 0.005 * tk * gath;
+        var up = 0.008 + 0.026 * tk - 0.055 * tk * tk + 0.004 * tk * Math.cos(w * 30 + 1.1);
+        var o2 = (k * (FN + 1) + i2) * 3;
+        f[o2] = P.x + Q.x * out; f[o2 + 1] = P.y + up; f[o2 + 2] = P.z + Q.z * out;
+      }
+    }
+    bodiceGeo.attributes.color.needsUpdate = true; finish(bodiceGeo); finish(frillGeo);
+  }
+  cutBodice();
+  var bodice = new THREE.Mesh(bodiceGeo); bodice.castShadow = true; dress.add(bodice);
+  var frill = new THREE.Mesh(frillGeo); frill.castShadow = true; dress.add(frill);
+  var sash = (function () { // a ribbon round the waist
+    var f = formAt(0), pts = [];
+    for (var i = 0; i < 64; i++) { var a = i / 64 * Math.PI * 2; pts.push(new THREE.Vector3((f[0] + 0.013) * Math.sin(a), W, (f[1] + 0.013) * Math.cos(a))); }
+    var m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 128, 0.009, 10, true)); m.castShadow = true;
+    m.geometry.translate(0, -W, 0); m.scale.set(1, 1.7, 1); m.position.y = W; dress.add(m); return m;
+  })();
+
+  // ---------- skirt shapes ----------
+  // Each skirt is drawn as its outline from the side: how far out from the middle (r) at each height
+  // below the waist (dy). A ball gown puffs straight out from the waist over its petticoats and falls
+  // to the floor; an A-line flares evenly; a mermaid hugs the hips and knees, then flares out.
+  // "round" is how far down the skirt it stops following the oval of the waist and becomes round.
+  var HEM = -(W - 0.012);
+  var SKIRTS = {
+    ball: { label: "Ball gown", round: 0.25, pts: [[0.13, 0], [0.25, -0.045], [0.4, -0.16], [0.52, -0.38], [0.59, -0.64], [0.63, -0.86], [0.65, HEM]] },
+    aline: { label: "A-line", round: 0.3, pts: [[0.13, 0], [0.19, -0.1], [0.28, -0.32], [0.38, -0.6], [0.47, -0.85], [0.52, HEM]] },
+    mermaid: { label: "Mermaid", round: 0.6, pts: [[0.13, 0], [0.165, -0.07], [0.182, -0.18], [0.172, -0.4], [0.148, -0.6], [0.19, -0.76], [0.33, -0.92], [0.44, HEM]] }
+  };
+  var SKIRT_PIECES = {
+    ball: "M19 3 L31 3 Q35 20 47 42 Q25 48 3 42 Q15 20 19 3 Z", aline: "M19 3 L31 3 L43 43 Q25 47 7 43 Z",
+    mermaid: "M19 3 L31 3 Q34 14 30 28 Q36 38 44 44 Q25 48 6 44 Q14 38 20 28 Q16 14 19 3 Z"
+  };
+  var RS = 44, CS = 176; // rows down the skirt and columns round it
+  function outline(name) { // the outline as RS points spaced evenly along the cloth
+    var c = new THREE.CatmullRomCurve3(SKIRTS[name].pts.map(function (p) { return new THREE.Vector3(p[0], p[1], 0); }), false, "centripetal");
+    var pts = c.getSpacedPoints(RS - 1), r = new Float32Array(RS), y = new Float32Array(RS);
+    for (var j = 0; j < RS; j++) { r[j] = pts[j].x; y[j] = pts[j].y; }
+    return { r: r, y: y, round: SKIRTS[name].round };
+  }
+  var skirtName = SKIRTS[opt("skirt")] ? opt("skirt") : "ball";
+  var shape = outline(skirtName), aim = shape; // the shape drawn now, and the one it's easing towards
+
+  // ---------- how the skirt moves ----------
+  // The skirt isn't simulated thread by thread; its movement is worked out from a few simple rules,
+  // which keeps it looking like a proper gown at every moment and runs smoothly on phones.
+  // - It's held at the waist and turns with the form, but each band of cloth lower down is tied to the
+  //   band above it by a spring, so when the form starts turning the hem lags behind (the folds wind
+  //   into a spiral), and when it stops the hem swings on past and back. Light cloth has soft springs
+  //   and little damping, so it swishes; heavy cloth is slower and calmer.
+  // - The faster the hem goes round, the further it flares out and up, like a real twirl.
+  function Bands(n) { this.a = new Float32Array(n); this.v = new Float32Array(n); this.flare = 0; }
+  Bands.prototype.step = function (dt, theta, omega, k, damp, lift) {
+    var a = this.a, v = this.v, n = a.length;
+    a[0] = theta; v[0] = omega;
+    for (var s = 0; s < 4; s++) { // a few small steps keep the springs steady
+      var h = dt / 4;
+      for (var b = 1; b < n; b++) {
+        var below = b + 1 < n ? 0.3 * k * (a[b + 1] - a[b]) : 0;
+        var acc = k * (a[b - 1] - a[b]) + below + damp * (v[b - 1] - v[b]) - 0.4 * v[b];
+        v[b] += acc * h; a[b] += v[b] * h;
+      }
+    }
+    var spin = v[n - 1], target = Math.min(0.9, spin * spin * lift);
+    this.flare += (target - this.flare) * (1 - Math.exp(-dt * 3));
+  };
+  Bands.prototype.at = function (t) { // the angle the cloth has turned to, a fraction t of the way down
+    var x = t * (this.a.length - 1), i = Math.min(this.a.length - 2, Math.floor(x)), f = x - i;
+    return this.a[i] + (this.a[i + 1] - this.a[i]) * f;
+  };
+
+  // The skirt's folds, as how far in or out the cloth sits at each angle round it. Several waves of
+  // different sizes laid over each other, so the folds look gathered by hand rather than machine-even.
+  // Crests are rounded and valleys narrow, the way cloth really falls.
+  function foldAt(a, seed) {
+    var f = 0.55 * Math.sin(14 * a + seed + 1.3 * Math.sin(3 * a + seed)) + 0.3 * Math.sin(9 * a + 2 + seed * 1.7) + 0.15 * Math.sin(23 * a + 4.1 + seed * 0.6);
+    return f > 0 ? Math.pow(f, 0.75) : -Math.pow(-f, 1.25);
+  }
+
+  // Lays out one skirt (the main one or a sheer layer). "s" holds its settings: how much bigger than
+  // the skirt it is, how much shorter, extra flare, its own fold pattern, and whether its hem is ruffled.
+  var waistF = formAt(0);
+  function drape(geo, bands, s, time) {
+    var p = geo.attributes.position.array, col = geo.attributes.color.array, cloth = CLOTHS[clothName];
+    var F = bands.flare * s.flare, depthAll = 0.1 * cloth.folds * s.folds * (1 - 0.5 * Math.min(1, F));
+    var ex0 = (waistF[0] + 0.013) / shape.r[0], ez0 = (waistF[1] + 0.013) / shape.r[0];
+    for (var j = 0; j < RS; j++) {
+      var t = j / (RS - 1), psi = bands.at(t), cs = Math.cos(psi), sn = Math.sin(psi);
+      var k = smooth(0, shape.round, t), ex = ex0 + (1 - ex0) * k, ez = ez0 + (1 - ez0) * k;
+      var depth = depthAll * (0.12 + 0.88 * smooth(0, 0.55, t)), hemT = smooth(0.8, 1, t);
+      var r0 = shape.r[j] * s.scale + F * 0.32 * t * t, y0 = W + shape.y[j] + F * 0.36 * Math.pow(t, 2.5) + s.short * t * t;
+      for (var i = 0; i <= CS; i++) {
+        var a = -Math.PI + 2 * Math.PI * i / CS; // where this point is on the cloth, which turns with it
+        var f = foldAt(a, s.seed);
+        var r = r0 * (1 + depth * f) + 0.004 * Math.sin(46 * a) * (1 - smooth(0, 0.1, t)); // fine gathers right at the waist
+        var y = y0 + hemT * (0.012 * (0.5 + 0.5 * f) + (0.01 + 0.06 * F) * Math.sin(5 * a + time * 2.2 + s.seed));
+        if (s.ruffle) { // a ruffled hem: tight little gathers that ripple round slowly, and flutter when it spins
+          var rr = Math.sin(a * 31 + time * (1.1 + s.seed * 0.1) + s.seed * 2.3), rt = smooth(0.88, 1, t);
+          r += rt * (0.018 + 0.03 * F) * rr; y += rt * 0.012 * (0.5 + 0.5 * rr);
+        }
+        var lx = r * ex * Math.sin(a), lz = r * ez * Math.cos(a), o = (j * (CS + 1) + i) * 3;
+        p[o] = lx * cs + lz * sn; p[o + 1] = Math.max(0.006, y); p[o + 2] = -lx * sn + lz * cs;
+        // shadow deep in the folds, a touch of light on the crests
+        var shade = f < 0 ? 1 + 0.55 * f * Math.min(1, depth * 9) : 1 + 0.08 * f;
+        col[o] = col[o + 1] = col[o + 2] = shade;
+      }
+    }
+    geo.attributes.color.needsUpdate = true; finish(geo);
+  }
+
+  // The hem of the main skirt is finished with a gathered ruffle in the trim color.
+  var HF = 4, hemGeo = grid(CS * 2, HF);
+  function hemRuffle(time) {
+    var sp = skirtGeo.attributes.position.array, p = hemGeo.attributes.position.array, last = (RS - 1) * (CS + 1), prev = (RS - 2) * (CS + 1);
+    for (var c = 0; c <= CS * 2; c++) {
+      var i0 = c >> 1, i1 = Math.min(CS, i0 + (c & 1)), a = -Math.PI + Math.PI * c / CS;
+      var hx = (sp[(last + i0) * 3] + sp[(last + i1) * 3]) / 2, hy = (sp[(last + i0) * 3 + 1] + sp[(last + i1) * 3 + 1]) / 2, hz = (sp[(last + i0) * 3 + 2] + sp[(last + i1) * 3 + 2]) / 2;
+      var dx = hx - sp[(prev + i0) * 3], dz = hz - sp[(prev + i0) * 3 + 2], dy = hy - sp[(prev + i0) * 3 + 1], l = Math.hypot(dx, dy, dz) || 1;
+      var rl = Math.hypot(hx, hz) || 1, g = Math.sin(a * 64 + 1.4 * Math.sin(a * 7) + time * 0.8);
+      for (var k = 0; k < HF; k++) {
+        var tk = k / (HF - 1), along = 0.05 * tk, out = 0.012 * g * tk, o = (k * (CS * 2 + 1) + c) * 3;
+        p[o] = hx + dx / l * along + hx / rl * out; p[o + 2] = hz + dz / l * along + hz / rl * out;
+        p[o + 1] = Math.max(0.004, hy + dy / l * along + 0.012 * tk * (0.5 + 0.5 * g));
+      }
+    }
+    finish(hemGeo);
+  }
+
+  var skirtGeo = grid(CS, RS), skirtBands = new Bands(6);
+  var skirt = new THREE.Mesh(skirtGeo); skirt.castShadow = true; skirt.frustumCulled = false; skirt.renderOrder = 2; scene.add(skirt);
+  var lining = new THREE.Mesh(skirtGeo); lining.scale.set(0.97, 1, 0.97); lining.frustumCulled = false; lining.renderOrder = 1; scene.add(lining); // under sheer cloth
+  var hem = new THREE.Mesh(hemGeo); hem.castShadow = true; hem.frustumCulled = false; scene.add(hem);
+  var SKIRT_SET = { scale: 1, short: 0, flare: 1, folds: 1, seed: 0, ruffle: false };
+  // Under the skirt, a petticoat of ruffled net in the trim color. It's stiffer and doesn't fly out as
+  // far, so when the hem lifts in a twirl you see froth underneath instead of the stand.
+  var pettiGeo = grid(CS, RS), pettiBands = new Bands(6);
+  var petti = new THREE.Mesh(pettiGeo); petti.frustumCulled = false; petti.renderOrder = 0; scene.add(petti);
+  var PETTI_SET = { scale: 0.85, short: 0.045, flare: 0.6, folds: 0.6, seed: 4.2, ruffle: true };
+
+  // ---------- sheer layers over the skirt ----------
+  // Each layer is a whole skirt of sheer cloth: a little bigger, a little shorter (so you see hem after
+  // hem), paler further out, with its own folds and a ruffled hem. Its springs are softer than the
+  // skirt's, so when it twirls the layers trail one behind another and swirl round.
+  var LAYERS = { none: { label: "None", n: 0 }, few: { label: "A few", n: 2 }, lots: { label: "Lots", n: 4 } };
+  var LAYER_PIECES = { none: "M17 4 L33 4 Q37 18 44 40 Q25 44 6 40 Q13 18 17 4 Z", few: "M17 4 L33 4 Q37 18 45 36 q-5 5 -10 0 q-5 5 -10 0 q-5 5 -10 0 q-5 5 -10 0 Q13 18 17 4 Z", lots: "M17 4 L33 4 Q37 18 45 36 q-5 5 -10 0 q-5 5 -10 0 q-5 5 -10 0 q-5 5 -10 0 Q13 18 17 4 Z" };
+  var layersName = LAYERS[opt("layers")] ? opt("layers") : "few";
+  var layers = [];
+  for (var q = 0; q < 4; q++) {
+    var lg = grid(CS, RS), lm = new THREE.Mesh(lg); lm.frustumCulled = false; lm.renderOrder = 3 + q; scene.add(lm);
+    layers.push({ geo: lg, mesh: lm, bands: new Bands(6), set: { scale: 1.035 + 0.035 * q, short: 0.04 + 0.035 * q, flare: 1.1 + 0.12 * q, folds: 1.2, seed: 1.7 + q * 2.1, ruffle: true } });
+  }
+
+  // ---------- colors ----------
+  var PAINTS = [
+    ["Blush", "#e8a5b5"], ["Rose", "#c9637d"], ["Wine", "#7f2d3f"], ["Coral", "#e07a62"], ["Honey", "#d9a441"],
+    ["Sage", "#8aa37b"], ["Mint", "#86c7a9"], ["Sea glass", "#5aa9b8"], ["Cornflower", "#6283cc"], ["Lilac", "#a990d2"],
+    ["Plum", "#6b3f78"], ["Champagne", "#e9d6b2"], ["Pearl", "#f2ece3"], ["Ink", "#2f2e45"]
+  ];
+  var dyes = { bodice: "#c9637d", skirt: "#c9637d", layers: "#c9637d", trim: "#f2ece3" };
+  var clothName = CLOTHS[opt("f")] ? opt("f") : "satin";
+
+  // Puts the right materials on every part, after the cloth or a color changes.
+  function dressUp() {
+    var cloth = CLOTHS[clothName], sheer = cloth.sheer !== undefined;
+    skirt.material = clothMat(cloth, dyes.skirt, 0, sheer ? cloth.sheer : undefined);
+    lining.visible = sheer || cloth.lace;
+    petti.material = clothMat(CLOTHS.tulle, dyes.trim, 0.15);
+    lining.material = clothMat(CLOTHS.satin, dyes.skirt, 0.1); // a plain satin lining in the same dye
+    bodice.material = clothMat(sheer ? CLOTHS.satin : cloth, dyes.bodice, 0);
+    var trim = clothMat(CLOTHS.satin, dyes.trim, 0); frill.material = hem.material = trim;
+    sash.material = trim.clone(); sash.material.vertexColors = false; // the ribbon has no fold shading of its own
+    layers.forEach(function (L, q) {
+      L.mesh.material = clothMat(CLOTHS.chiffon, dyes.layers, 0.1 + 0.1 * q, 0.19);
+      L.mesh.visible = q < LAYERS[layersName].n;
+    });
+  }
+
+  // ---------- turning the dress ----------
+  var theta = 0, omega = 0, twirlT = -1, twirlDir = 1, dragging = false, dragSpeed = 0;
+  function topSpin() { return 3.4 + 3.6 * (1 - CLOTHS[clothName].weight); } // light cloth can be whirled faster
+  function turnForm(dt) {
+    // A twirl is a little dance: get going and spin for a moment, then stop and hold still while the
+    // skirt swirls on round and swishes back, then let go.
+    if (dragging) omega += (dragSpeed - omega) * (1 - Math.exp(-dt * 10));
+    else if (twirlT >= 0) {
+      twirlT += dt;
+      var w = CLOTHS[clothName].weight;
+      if (twirlT < 1.7) omega += (twirlDir * topSpin() - omega) * (1 - Math.exp(-dt * 2.5 / (0.3 + w)));
+      else if (twirlT < 3) omega *= Math.exp(-9 * dt);
+      else twirlT = -1;
+    } else omega *= Math.exp(-0.9 * dt);
+    theta += omega * dt;
+  }
+  document.getElementById("twirl").addEventListener("click", function () { twirlDir = omega < 0 ? -1 : 1; twirlT = 0; });
+  var lastX = 0, lastT = 0;
+  canvas.addEventListener("pointerdown", function (e) {
+    dragging = true; twirlT = -1; dragSpeed = 0; lastX = e.clientX; lastT = performance.now();
+    canvas.classList.add("spinning"); try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    var now = performance.now(), dt = Math.max(8, now - lastT) / 1000;
+    // a quarter of the screen's width per second is about one turn every two seconds
+    dragSpeed = Math.max(-topSpin(), Math.min(topSpin(), (e.clientX - lastX) / dt / (window.innerWidth * 0.25) * 3));
+    lastX = e.clientX; lastT = now;
+  });
+  function letGo() { dragging = false; canvas.classList.remove("spinning"); }
+  canvas.addEventListener("pointerup", letGo); canvas.addEventListener("pointercancel", letGo);
+
+  // ---------- the sewing box ----------
+  function pick(row, cls, inner, label, onClick) {
+    var b = document.createElement("button"), s = document.createElement("span");
+    b.className = "pick " + cls; b.innerHTML = inner; s.textContent = label; b.appendChild(s);
+    b.setAttribute("aria-pressed", "false"); b.addEventListener("click", onClick);
+    document.getElementById(row).appendChild(b); return b;
+  }
+  function pressOnly(list, on) { list.forEach(function (b) { b.setAttribute("aria-pressed", b === on ? "true" : "false"); }); }
+  function pieceSvg(d, sew) {
+    return '<svg viewBox="0 0 50 50" aria-hidden="true"><path class="tissue" d="' + d + '"/>' +
+      '<path class="sew" d="' + (sew || d) + '" transform="translate(25 25) scale(0.8) translate(-25 -25)"/><circle class="pin" cx="25" cy="15" r="2.6"/></svg>';
+  }
+  var drawers = ["shape", "cloth", "color", "back"];
+  function openDrawer(name) {
+    drawers.forEach(function (d) {
+      document.getElementById("d-" + d).setAttribute("aria-selected", d === name ? "true" : "false");
+      document.getElementById("t-" + d).hidden = d !== name;
+    });
+  }
+  drawers.forEach(function (d) { document.getElementById("d-" + d).addEventListener("click", function () { openDrawer(d); }); });
+  openDrawer("shape");
+
+  var skirtBtns = [];
+  Object.keys(SKIRTS).forEach(function (name) {
+    var b = pick("skirts", "piece", pieceSvg(SKIRT_PIECES[name]), SKIRTS[name].label, function () { skirtName = name; aim = outline(name); pressOnly(skirtBtns, b); });
+    skirtBtns.push(b); if (name === skirtName) pressOnly(skirtBtns, b);
+  });
+  var neckBtns = [];
+  Object.keys(NECKS).forEach(function (name) {
+    var b = pick("necks", "piece", pieceSvg(NECK_PIECES[name]), NECKS[name].label, function () { neckName = name; cutBodice(); pressOnly(neckBtns, b); });
+    neckBtns.push(b); if (name === neckName) pressOnly(neckBtns, b);
+  });
+  var layerBtns = [];
+  Object.keys(LAYERS).forEach(function (name) {
+    var extra = name === "lots" ? '<path class="sew" d="M6 30 q5 5 10 0 q5 5 10 0 q5 5 10 0 q5 5 10 0"/><path class="sew" d="M7 24 q5 5 10 0 q5 5 10 0 q5 5 10 0 q4 4 8 0"/>' :
+      name === "few" ? '<path class="sew" d="M6 30 q5 5 10 0 q5 5 10 0 q5 5 10 0 q5 5 10 0"/>' : "";
+    var b = pick("layers", "piece", pieceSvg(LAYER_PIECES[name]).replace("</svg>", extra + "</svg>"), LAYERS[name].label, function () { layersName = name; dressUp(); pressOnly(layerBtns, b); });
+    layerBtns.push(b); if (name === layersName) pressOnly(layerBtns, b);
+  });
+  var clothBtns = [];
+  Object.keys(CLOTHS).forEach(function (name) {
+    var b = pick("cloths", "swatch", '<i style="background:' + CLOTHS[name].sw + ';clip-path:' + pinked() + '"></i>', CLOTHS[name].label, function () { clothName = name; dressUp(); pressOnly(clothBtns, b); });
+    clothBtns.push(b); if (name === clothName) pressOnly(clothBtns, b);
+  });
+  function pinked() { // pinking-shear zigzag round the edge of a cloth sample
+    var pts = [], n = 10, d = 6, k;
+    for (k = 0; k <= n; k++) pts.push((k / n * 100).toFixed(1) + "% " + (k % 2 ? d : 0) + "%");
+    for (k = 1; k <= 8; k++) pts.push((100 - (k % 2 ? d * 0.8 : 0)) + "% " + (k / 8 * 100).toFixed(1) + "%");
+    for (k = n - 1; k >= 0; k--) pts.push((k / n * 100).toFixed(1) + "% " + (100 - (k % 2 ? d : 0)) + "%");
+    for (k = 7; k >= 1; k--) pts.push((k % 2 ? d * 0.8 : 0) + "% " + (k / 8 * 100).toFixed(1) + "%");
+    return "polygon(" + pts.join(",") + ")";
+  }
+  // Colors: first choose which part the thread is for, then pick a spool.
+  var PARTS = { all: "Whole dress", bodice: "Bodice", skirt: "Skirt", layers: "Layers", trim: "Trim" }, part = "all", partBtns = [];
+  Object.keys(PARTS).forEach(function (k) {
+    var b = document.createElement("button"); b.className = "tag"; b.textContent = PARTS[k];
+    b.addEventListener("click", function () { part = k; pressOnly(partBtns, b); });
+    document.getElementById("parts").appendChild(b); partBtns.push(b); if (k === part) pressOnly(partBtns, b);
+  });
+  function dye(hex) {
+    if (part === "all") { dyes.bodice = dyes.skirt = dyes.layers = hex; }
+    else if (part === "skirt") { dyes.skirt = dyes.layers = hex; } // the sheer layers go with the skirt, unless you dye them on their own after
+    else dyes[part] = hex;
+    dressUp();
+  }
+  var spoolBtns = [];
+  PAINTS.forEach(function (pt) {
+    var b = pick("spools", "spool", '<i style="--c:' + pt[1] + '"></i>', pt[0], function () { dye(pt[1]); pressOnly(spoolBtns, b); });
+    spoolBtns.push(b);
+  });
+  (function () { // the last spool is undyed cotton: tap it to mix any color you like
+    var b = pick("spools", "spool", '<i style="--c:#efe6d2"></i><input type="color" value="#b4637a" aria-label="Mix your own color">', "Your own", function () { input.click(); });
+    var input = b.querySelector("input");
+    input.addEventListener("input", function () { b.querySelector("i").style.setProperty("--c", input.value); dye(input.value); pressOnly(spoolBtns, b); });
+    spoolBtns.push(b);
+  })();
+
+  // ---------- backdrops ----------
+  var backdrop = document.getElementById("backdrop"), backBtns = [];
+  var PLAINS = [["Attic", "#5a4838"], ["Linen", "#e7dcc8"], ["Blush", "#e9c7cf"], ["Sage", "#a9b89c"], ["Dusk", "#56627a"], ["Plum", "#4a3346"], ["Charcoal", "#2e2b2b"]];
+  var FADES = [["Candlelight", "radial-gradient(ellipse at 50% 38%, #8a7462, #4a3a2e 70%, #2f251e)"], ["Dawn", "linear-gradient(#f3d9d4, #c9b6d9)"],
+    ["Rose garden", "linear-gradient(#f0c9cf, #8e5a6e)"], ["Sea glass", "linear-gradient(#cfe5df, #557f86)"], ["Twilight", "linear-gradient(#2f3a5c, #7b6a9a 70%, #e6b7b2)"],
+    ["Ballroom", "radial-gradient(ellipse at 50% 30%, #f2dfb4, #a88452 65%, #4f3a22)"], ["Moonlight", "radial-gradient(ellipse at 50% 30%, #c7d0e0, #46506b 70%, #1d2233)"]];
+  function setBackdrop(css, btn) { backdrop.style.background = css; backdrop.style.backgroundSize = "cover"; backdrop.style.backgroundPosition = "center"; pressOnly(backBtns, btn); }
+  PLAINS.forEach(function (p) { var b = pick("plains", "tile", '<i style="--c:' + p[1] + '"></i>', p[0], function () { setBackdrop(p[1], b); }); backBtns.push(b); });
+  FADES.forEach(function (p, n) { var b = pick("fades", "tile", '<i style="--c:' + p[1] + '"></i>', p[0], function () { setBackdrop(p[1], b); }); backBtns.push(b); if (n === 0) pressOnly(backBtns, b); });
+  var mineA = document.getElementById("mineA"), mineB = document.getElementById("mineB"), mineUse = document.getElementById("mineUse"); backBtns.push(mineUse);
+  function useMine() {
+    var css = "linear-gradient(" + mineA.value + ", " + mineB.value + ")";
+    mineUse.querySelector("i").style.setProperty("--c", css); setBackdrop(css, mineUse);
+  }
+  mineUse.addEventListener("click", useMine); mineA.addEventListener("input", useMine); mineB.addEventListener("input", useMine);
+  var photoBtn = document.getElementById("photo"); backBtns.push(photoBtn);
+  photoBtn.querySelector("input").addEventListener("change", function (e) { // a photo from the phone; it stays on the phone, nothing is uploaded anywhere
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    var url = URL.createObjectURL(file);
+    photoBtn.querySelector("i").style.setProperty("--c", "url(" + url + ")");
+    setBackdrop("url(" + url + ") center / cover no-repeat", photoBtn);
+  });
+
+  // ---------- frame ----------
+  // The camera stands a little below chest height, the way gowns are photographed, and steps back
+  // just far enough that the whole dress fits in the space above the sewing box.
+  function resize() {
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    var half = Math.tan(camera.fov * Math.PI / 360);
+    var dist = Math.max(0.95 / half, 0.88 / (half * camera.aspect));
+    camera.position.set(0, 0.72, dist); camera.lookAt(0, 0.8, 0); camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize); resize();
+
+  var last = performance.now(), clock = 0;
+  if (opt("spin") === "1") { twirlT = 0; }
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+    turnForm(dt);
+    dress.rotation.y = theta;
+    for (var j = 0; j < RS; j++) { // ease the outline towards the chosen skirt, so a change is gentle
+      shape.r[j] += (aim.r[j] - shape.r[j]) * (1 - Math.exp(-dt * 4));
+      shape.y[j] += (aim.y[j] - shape.y[j]) * (1 - Math.exp(-dt * 4));
+    }
+    shape.round += (aim.round - shape.round) * (1 - Math.exp(-dt * 4));
+    var w = CLOTHS[clothName].weight, k = 70 / (0.4 + w), damp = 4 + 6 * w, lift = 1 / (26 + 22 * w);
+    skirtBands.step(dt, theta, omega, k, damp, lift);
+    drape(skirtGeo, skirtBands, SKIRT_SET, clock); hemRuffle(clock);
+    pettiBands.step(dt, theta, omega, k * 1.5, damp * 1.5, lift); drape(pettiGeo, pettiBands, PETTI_SET, clock);
+    contact.scale.setScalar(shape.r[RS - 1] * 2.6 + skirtBands.flare * 0.6);
+    for (var q = 0; q < layers.length; q++) {
+      var L = layers[q];
+      L.bands.step(dt, theta, omega, k * Math.pow(0.7, q + 1), damp * 0.6, lift * 1.15); // kept moving even when hidden, so it's in step when shown
+      if (L.mesh.visible) drape(L.geo, L.bands, L.set, clock);
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  dressUp();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -6,3 +6,4 @@ sleeves, skirt shape and how many sheer layers float over it from paper patterns
 
 - Live site: https://shanyanez.github.io/dress-game/
 - Preview of the next changes: https://shanyanez.github.io/dress-game/next/
+- A new version being tried out (shaped gowns, sewing-box drawers, choose-your-own backdrop): https://shanyanez.github.io/dress-game/v2/
