@@ -22,6 +22,9 @@ This file keeps track of what has been done on the dress game and what comes nex
   fake rather than having volume like a real dress. Wants realistic physics for each cloth.
   (Done the same day, in the preview.)
 
+- 2026-12-03 (later): Nez liked the weight but wants the light cloths (lace, silk) to twirl like a
+  princess in an animated film: still with weight, but really twirling. (Done the same day, in the preview.)
+
 ## Done
 
 - 2026-11-12: You can now color the bodice, skirt and trim separately. Small tags above the
@@ -205,6 +208,16 @@ This file keeps track of what has been done on the dress game and what comes nex
   it settles back into the same full dome. Shake out and Breeze still work, all three skirt shapes look
   right at rest, no errors. Spinning by hand couldn't be tried in the test browser (too slow there,
   for the old version too). Preview only, not live yet.
+
+- 2026-12-03 (later again, Nez asked for it): A proper twirl. The Twirl button is now a little dance:
+  the form gets going and spins for a moment, then stops dead and holds still while the skirt carries
+  on round, its folds winding into a spiral, and swishes back before settling. How fast it can be spun
+  (by the button or by hand) depends on the cloth: velvet and sequins only a slow, stately turn;
+  silk, lace and chiffon get going quicker and whirl faster, so the hem lifts to about knee height in
+  a wide bell. Lace and silk were made a touch lighter, and light cloths keep their ripples a little
+  longer. Checked with numbers from the running simulation (silk and velvet) and a twelve-frame picture
+  sequence of a silk twirl: wide bell while spinning, a swirl of spiral folds after the stop, and back
+  to the full dome, no errors. Preview only, not live yet.
 
 ## Next ideas
 

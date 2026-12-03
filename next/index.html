@@ -799,7 +799,7 @@
         normalMap: clothGrain(0.9, 0.1, 0.05), normalScale: new THREE.Vector2(0.25, 0.25) }, 0, { tint: 0.75 }) },
     // Silk: lighter and more fluid than satin, with a liquid shimmer that shifts a little in color
     // as it moves, and faint slubs in the thread. It pours rather than folds, and catches the air.
-    silk: { label: "Silk", sw: "linear-gradient(120deg,#f0c2d6,#cfe2f3 38%,#f5edc6 62%,#d7c5ee)", full: 0.86, bend: 0.05, drag: 1.5, wind: 1.3, weight: 0.3,
+    silk: { label: "Silk", sw: "linear-gradient(120deg,#f0c2d6,#cfe2f3 38%,#f5edc6 62%,#d7c5ee)", full: 0.86, bend: 0.05, drag: 1.5, wind: 1.3, weight: 0.25,
       mat: fabricMat({ roughness: 0.3, specularIntensity: 0.7, sheen: 1, sheenRoughness: 0.3, sheenColor: white, iridescence: 0.35, iridescenceIOR: 1.5, iridescenceThicknessRange: [250, 500], envMapIntensity: 0.6,
         normalMap: clothGrain(0.6, 0.8, 0.08), normalScale: new THREE.Vector2(0.3, 0.3) }, 0, { tint: 0.6 }) },
     // Chiffon: a fine, crinkly, matte sheer. See-through face on, milky where it turns away, and so
@@ -817,7 +817,7 @@
     velvet: { label: "Velvet", sw: "radial-gradient(circle at 35% 30%,#a9596c,#662a3b)", full: 0.88, bend: 0.5, drag: 0.9, wind: 0.2, weight: 0.9,
       mat: fabricMat({ color: new THREE.Color(0.32, 0.32, 0.32), roughness: 1, specularIntensity: 0.08, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0.95, 0.9, 0.9), envMapIntensity: 0.1,
         normalMap: clothGrain(0, 0, 1), normalScale: new THREE.Vector2(0.2, 0.2) }, 0, { tint: 0.9 }) },
-    lace: { label: "Lace", sw: "radial-gradient(circle,#fff 0 2px,transparent 2.5px) 0 0/9px 9px,radial-gradient(circle,#fff 0 1px,transparent 1.5px) 4.5px 4.5px/9px 9px,#c78c9a", full: 0.92, bend: 0.3, drag: 2.0, wind: 0.6, weight: 0.45,
+    lace: { label: "Lace", sw: "radial-gradient(circle,#fff 0 2px,transparent 2.5px) 0 0/9px 9px,radial-gradient(circle,#fff 0 1px,transparent 1.5px) 4.5px 4.5px/9px 9px,#c78c9a", full: 0.92, bend: 0.3, drag: 2.0, wind: 0.6, weight: 0.35,
       mat: fabricMat({ color: new THREE.Color(1.5, 1.5, 1.5), roughness: 0.8, specularIntensity: 0.3, sheen: 0.5, sheenRoughness: 0.6, sheenColor: white, alphaMap: laceAlpha(), transparent: true, alphaTest: 0.06, envMapIntensity: 0.5 }, 0, { tint: 0.6 }) },
     // Sequins: little metal mirrors sewn on cloth, so they're the one cloth that really is shiny.
     // Heavy, so they swing out and keep going.
@@ -1107,7 +1107,7 @@
   var breezeT = 0, breezeDir = new THREE.Vector3(1, 0.15, 0);
   var gust = new THREE.Vector3(), rayO = new THREE.Vector3(), rayD = new THREE.Vector3(0, 0, -1), gustOn = false;
   var H = 1 / 90, ITER = 5;
-  var skirtSpin = 0, push = 0, pushTo = 0; // how fast the skirt itself is going round; a push from the Twirl button
+  var skirtSpin = 0, twirlT = -1, twirlDir = 1; // how fast the skirt itself is going round; how far into a twirl we are
   if (/[?&]spin=1/.test(query)) omega = 3.5;
 
   function collide(last) {
@@ -1148,13 +1148,26 @@
     }
   }
 
+  // How fast the dress can be turned: heavy velvet or sequins only a slow, stately turn; silk,
+  // lace and chiffon can be whirled round faster, so they flare out wide.
+  function topSpin() { return 3.6 + 4.2 * (1 - P.weight); }
+
   function step(time) {
     // The form and the skirt pull on each other. A hand (or the Twirl button) turns the form; left
     // alone, the form is dragged towards whatever the skirt is doing, more so the heavier the skirt.
     // So a heavy skirt is slow to get going, and when the form slows down it keeps swinging and
     // carries the form a little further, the way a real gown does.
+    // A twirl is a little dance in three parts, like a princess's turn in a film: she gets going and
+    // spins for a moment (light cloth gets going quicker and goes faster, so it bells right out), then
+    // stops dead and holds still while the skirt carries on round, wraps against itself and swishes
+    // back, and then she lets go.
     if (dragging) omega += (omegaTarget - omega) * 0.12;
-    else if (push > 0) { omega += (pushTo - omega) * (1 - Math.exp(-H * 4 / (0.4 + P.weight))); push -= H; }
+    else if (twirlT >= 0) {
+      twirlT += H;
+      if (twirlT < 1.7) omega += (twirlDir * topSpin() - omega) * (1 - Math.exp(-H * 2.5 / (0.3 + P.weight)));
+      else if (twirlT < 3) omega *= Math.exp(-9 * H);
+      else twirlT = -1;
+    }
     else omega += (skirtSpin - omega) * (1 - Math.exp(-H * (0.3 + 2.5 * P.weight)));
     omega *= Math.exp(-0.5 * H); // a little friction in the stand
     theta += omega * H;
@@ -1175,7 +1188,7 @@
     // Cloth rubbing on itself and on the petticoat soaks up little wobbles: any sideways movement
     // that isn't the whole skirt turning together dies away, faster for heavy cloth. Up and down is
     // left alone, so the cloth still falls at the full speed of gravity.
-    var settle = Math.exp(-(1 + 3 * P.weight) * H), sw = skirtSpin * H;
+    var settle = Math.exp(-(0.5 + 3.5 * P.weight) * H), sw = skirtSpin * H;
     for (var id = M; id < NP; id++) {
       var x = X[id], y = Y[id], z = Z[id];
       var ax = w * (Math.sin(time * 0.7 + y * 3.1 + z * 2.0) * 1.4 + Math.sin(time * 1.9 + x * 4) * 0.5);
@@ -1702,8 +1715,8 @@
       if (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 7) { down.moved = true; canvas.classList.add("dragging"); if (down.spin) dragging = true; else orbiting = true; }
       // Spinning: the dress turns as fast as the hand moves across it (a quarter of the screen's
       // height per second is about one turn every two seconds) and keeps going when let go. A gown
-      // this full can't be spun much faster than a turn a second and a bit, so the hand is capped there.
-      if (dragging) omegaTarget = Math.max(-5, Math.min(5, mxp / dt / (window.innerHeight * 0.25) * 3));
+      // this full can only be spun so fast, and a heavy one slower, so the hand is capped there.
+      if (dragging) omegaTarget = Math.max(-topSpin(), Math.min(topSpin(), mxp / dt / (window.innerHeight * 0.25) * 3));
       if (orbiting) { yawV = -mxp * 0.0045 / dt; pitchV = myp * 0.0035 / dt; yaw += -mxp * 0.0045; pitch += myp * 0.0035; }
     } else if (e.pointerType === "mouse") {
       setRay(e);
@@ -1910,8 +1923,7 @@
     skirtRow.appendChild(b); skirtEls[name] = b;
   });
   setSkirt(skirtName, true);
-  // A twirl is a firm push on the form for a moment, not an instant spin: the skirt has to be got going.
-  document.getElementById("twirl").addEventListener("click", function () { pushTo = (omega < 0 ? -1 : 1) * 4; push = 0.8; });
+  document.getElementById("twirl").addEventListener("click", function () { twirlDir = omega < 0 ? -1 : 1; twirlT = 0; });
   function shakeOut() { // toss the skirt up flat and let it fall
     var cs = Math.cos(theta), sn = Math.sin(theta);
     for (var j = 1; j < NR; j++) for (var i = 0; i < M; i++) {
