@@ -25,6 +25,9 @@ This file keeps track of what has been done on the dress game and what comes nex
 - 2026-12-03 (later): Nez liked the weight but wants the light cloths (lace, silk) to twirl like a
   princess in an animated film: still with weight, but really twirling. (Done the same day, in the preview.)
 
+- 2026-12-03 (later): Nez asked for more layers under the skirt so it looks pretty while it twirls.
+  First try not kept; see the Done list. Waiting on Nez to pick a direction.
+
 ## Done
 
 - 2026-11-12: You can now color the bodice, skirt and trim separately. Small tags above the
@@ -218,6 +221,14 @@ This file keeps track of what has been done on the dress game and what comes nex
   longer. Checked with numbers from the running simulation (silk and velvet) and a twelve-frame picture
   sequence of a silk twirl: wide bell while spinning, a swirl of spiral folds after the stop, and back
   to the full dome, no errors. Preview only, not live yet.
+
+- 2026-12-03 (tried, not kept): Petticoat layers under the skirt. Built three tiers of gathered net
+  hanging inside the hem that follow the skirt cloth and droop below it when it lifts. In test renders
+  they never read as pretty frills: the camera always looks down on the dress and the hem only lifts
+  so far, so all that showed were pale scraps at the edge (and a stiff pale band through lace). Not
+  put in the preview. Ideas that might work better: let the hem lift higher on light cloths so there's
+  more to see underneath; make the visible frill at the hem a proper ruffled flounce; or give silk and
+  lace sheer overskirt layers on the outside that trail behind each other when it spins.
 
 ## Next ideas
 
