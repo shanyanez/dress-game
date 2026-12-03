@@ -18,6 +18,10 @@ This file keeps track of what has been done on the dress game and what comes nex
   anywhere, and the way pieces are cut (straight or on the bias) shows in the finished dress.
   (The list under "Next ideas" was rewritten for this.)
 
+- 2026-12-03: Nez: when it spins the skirt looks like it has no weight; the way it bounces looks
+  fake rather than having volume like a real dress. Wants realistic physics for each cloth.
+  (Done the same day, in the preview.)
+
 ## Done
 
 - 2026-11-12: You can now color the bodice, skirt and trim separately. Small tags above the
@@ -179,6 +183,28 @@ This file keeps track of what has been done on the dress game and what comes nex
   phone-sized screen with buttons down the front, and an old saved link with a bow) and in a live
   browser: tied a bow on the bodice, saved, opened the link, same dress, no errors. Preview only, not
   live yet.
+
+- 2026-12-03 (later, Nez asked for it): Weight. Measured the old skirt first: at rest the cloth hung
+  13% longer than it was cut and stretched 31% while spinning, like elastic, which is what made it
+  bounce. Twirl also threw a skirt over a meter wide round faster than anyone could turn a real ball
+  gown, and the hoops dragged the cloth round almost instantly, so it never lagged. Changes:
+  - Every point of the skirt is tied to the waist straight above it and can't hang further away than
+    the cloth in between, so it no longer stretches (about 3% now, from the folds). The skirts are cut
+    a little longer to make up for it, so they still reach the floor and keep the same full shape.
+  - Each cloth has a weight, from chiffon (lightest) to sequins (heaviest). Wobbles that aren't the
+    whole skirt turning together die away, faster for heavy cloth, so it swings instead of jiggling.
+    Up and down is left alone, so it still falls at full speed.
+  - The petticoat can slip under the cloth, so the skirt lags when the form starts turning (the folds
+    twist into spirals) and overruns it when the form slows.
+  - The form and skirt pull on each other: a heavy skirt is slow to get going and carries the form on
+    after you let go. Twirl is now a firm push for a moment instead of an instant spin, and spinning
+    by hand tops out at a bit over a turn a second.
+  Checked with numbers from the running simulation (form and skirt speed, hem height, stretch) for
+  satin, velvet, chiffon and sequins, and with picture sequences of a twirl side by side with the old
+  version: the hem now lifts gently and the folds wind round instead of the skirt flying out flat, and
+  it settles back into the same full dome. Shake out and Breeze still work, all three skirt shapes look
+  right at rest, no errors. Spinning by hand couldn't be tried in the test browser (too slow there,
+  for the old version too). Preview only, not live yet.
 
 ## Next ideas
 
