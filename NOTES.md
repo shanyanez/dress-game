@@ -294,6 +294,11 @@ This file keeps track of what has been done on the dress game and what comes nex
   Not yet carried over from the old version: bows, buttons, lace bands, prints, sleeves and straps,
   save-as-link, take-a-picture.
 
+- 2026-12-03 (night, Nez spotted it): v2 fix: the white petticoat sometimes showed through the skirt
+  mid-twirl, because it moved on its own and its folds drifted out through the skirt's. Now it copies
+  the skirt point for point, tucked inside and lifting only half as far, so it can only show below a
+  lifted hem. Checked a taffeta twirl at six moments: no white through the skirt, froth under the hem.
+
 ## Next ideas
 
 ### For the new version (v2), in order

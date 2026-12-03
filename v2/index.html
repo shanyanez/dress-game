@@ -548,11 +548,25 @@
   var lining = new THREE.Mesh(skirtGeo); lining.scale.set(0.97, 1, 0.97); lining.frustumCulled = false; lining.renderOrder = 1; scene.add(lining); // under sheer cloth
   var hem = new THREE.Mesh(hemGeo); hem.castShadow = true; hem.frustumCulled = false; scene.add(hem);
   var SKIRT_SET = { scale: 1, short: 0, flare: 1, folds: 1, seed: 0, ruffle: false };
-  // Under the skirt, a petticoat of ruffled net in the trim color. It's stiffer and doesn't fly out as
-  // far, so when the hem lifts in a twirl you see froth underneath instead of the stand.
-  var pettiGeo = grid(CS, RS), pettiBands = new Bands(6);
+  // Under the skirt, a petticoat of ruffled net in the trim color, so when the hem lifts in a twirl you
+  // see froth underneath instead of the stand. It copies the skirt point for point, pulled in towards
+  // the middle, so it can never poke out through the skirt; it just doesn't fly up as far, so it shows
+  // below a lifted hem.
+  var pettiGeo = grid(CS, RS);
   var petti = new THREE.Mesh(pettiGeo); petti.frustumCulled = false; petti.renderOrder = 0; scene.add(petti);
-  var PETTI_SET = { scale: 0.85, short: 0.045, flare: 0.6, folds: 0.6, seed: 4.2, ruffle: true };
+  function underskirt(time) {
+    var sp = skirtGeo.attributes.position.array, p = pettiGeo.attributes.position.array;
+    for (var j = 0; j < RS; j++) {
+      var t = j / (RS - 1), rest = W + shape.y[j], rt = smooth(0.85, 1, t);
+      for (var i = 0; i <= CS; i++) {
+        var o = (j * (CS + 1) + i) * 3, y = sp[o + 1], lifted = Math.max(0, y - rest);
+        var a = 2 * Math.PI * i / CS, k = 0.86 + rt * 0.025 * Math.sin(a * 37 + time * 0.9); // gathered ruffle at its hem
+        p[o] = sp[o] * k; p[o + 2] = sp[o + 2] * k;
+        p[o + 1] = Math.max(0.006, y - lifted * 0.5 * t + rt * 0.015 * (0.5 + 0.5 * Math.sin(a * 37)));
+      }
+    }
+    finish(pettiGeo);
+  }
 
   // ---------- sheer layers over the skirt ----------
   // Each layer is a whole skirt of sheer cloth: a little bigger, a little shorter (so you see hem after
@@ -750,7 +764,7 @@
     var w = CLOTHS[clothName].weight, k = 70 / (0.4 + w), damp = 4 + 6 * w, lift = 1 / (26 + 22 * w);
     skirtBands.step(dt, theta, omega, k, damp, lift);
     drape(skirtGeo, skirtBands, SKIRT_SET, clock); hemRuffle(clock);
-    pettiBands.step(dt, theta, omega, k * 1.5, damp * 1.5, lift); drape(pettiGeo, pettiBands, PETTI_SET, clock);
+    underskirt(clock);
     contact.scale.setScalar(shape.r[RS - 1] * 2.6 + skirtBands.flare * 0.6);
     for (var q = 0; q < layers.length; q++) {
       var L = layers[q];
