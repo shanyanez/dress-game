@@ -39,6 +39,14 @@ This file keeps track of what has been done on the dress game and what comes nex
   colors, gradients, her own colors, or a photo from the phone). It's for a friend who can't install
   apps or play complicated games. Nez will publish it if it works, or keep the old one if not.
 
+- 2026-12-03 (night): Nez shared a write-up about how the cozy dressmaking game was made. Useful
+  lessons for us (ideas only; nothing of theirs copied): they deliberately don't simulate cloth (same
+  choice as v2); they use stylised materials and effects to suggest each fabric (sequin sparkle) rather
+  than photorealism; a dress is chosen from separate pieces (bodice, sleeves, collar, skirt) in a
+  sketchbook; decorations are buttons, bows, appliqué and lace; paper dolls inspired it. Their shop,
+  customers, money, cutting puzzle and sewing-accuracy game are not for us: this is a free dressmaking
+  toy for a friend who doesn't play games, so every choice should be one tap.
+
 ## Done
 
 - 2026-11-12: You can now color the bodice, skirt and trim separately. Small tags above the
