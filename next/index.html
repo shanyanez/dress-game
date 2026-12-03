@@ -1257,6 +1257,30 @@
   lining.material = new THREE.MeshPhysicalMaterial({ vertexColors: true, color: new THREE.Color(0.7, 0.7, 0.7), roughness: 0.5, sheen: 0.4, sheenColor: white, side: THREE.DoubleSide, envMapIntensity: 0.7 });
   lining.castShadow = true;
 
+  // ---------- veils: sheer overskirts that swirl ----------
+  // Silk, lace and chiffon gowns get two layers of sheer cloth over the skirt, dyed with it but paler.
+  // Each sits a little further out and turned a little from the one under it, so their folds don't
+  // line up and you see layer over layer. When the dress spins they trail behind, the outer one most,
+  // and more at the hem than at the waist, so the layers wind round in a spiral; when it stops they
+  // catch up a moment later. The twist is done while drawing (each point turned by how far below
+  // the waist it is), so they still share the skirt's cloth and need no simulation of their own.
+  var VEILED = { silk: 1, lace: 1, chiffon: 1 }, veils = [], veilLag = 0;
+  [[1.05, 0.21, 5], [1.1, -0.33, 6]].forEach(function (v) {
+    var twist = { value: 0 }, look = { tint: { value: 0.7 }, rim: { value: 0.8 } };
+    var mat = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(1.3, 1.3, 1.3),
+      roughness: 0.6, specularIntensity: 0.3, sheen: 1, sheenRoughness: 0.4, sheenColor: white, transparent: true, opacity: 0.2,
+      depthWrite: false, envMapIntensity: 0.5, normalMap: FABRICS.chiffon.mat.normalMap, normalScale: new THREE.Vector2(0.3, 0.3) });
+    mat.onBeforeCompile = function (shader) {
+      addLook(shader, look); shader.uniforms.twist = twist;
+      var turn = "  float tw = twist * clamp((" + WAIST.toFixed(3) + " - position.y) / 1.4, 0.0, 1.0); mat2 tm = mat2(cos(tw), -sin(tw), sin(tw), cos(tw));\n";
+      shader.vertexShader = "uniform float twist;\n" + shader.vertexShader
+        .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n" + turn + "  objectNormal.xz = tm * objectNormal.xz;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n  transformed.xz = tm * transformed.xz;");
+    };
+    var m = new THREE.Mesh(skirtGeo, mat); m.scale.set(v[0], 1, v[0]); m.frustumCulled = false; m.visible = false; m.renderOrder = v[2]; scene.add(m);
+    veils.push({ mesh: m, twist: twist, turn: v[1] });
+  });
+
   // ---------- petticoat: a lighter frill that peeks out under the hem ----------
   var PR = 2, PW = M + 1, pettiGeo = new THREE.BufferGeometry();
   (function () {
@@ -1808,6 +1832,7 @@
     straps.material = puffs.material = bodice.material; // sleeves and straps are cut from the bodice cloth
     lining.visible = true; shellA.visible = shellB.visible = name === "tulle" || name === "chiffon";
     shellA.material = shellB.material = skirt.material;
+    veils.forEach(function (v) { v.mesh.visible = !!VEILED[name]; });
     Object.keys(clothEls).forEach(function (k) { clothEls[k].setAttribute("aria-pressed", k === name ? "true" : "false"); });
   }
   Object.keys(FABRICS).forEach(function (name) {
@@ -2141,6 +2166,11 @@
     // different depths, and when it spins each one trails a bit further behind the one outside it.
     var trailT = Math.max(-0.35, Math.min(0.35, -omega * 0.035));
     shellA.rotation.y = 0.11 + trailT; shellB.rotation.y = -0.17 + trailT * 2; lining.rotation.y = trailT * 0.5;
+    veilLag += (-omega * 0.08 - veilLag) * (1 - Math.exp(-dt * 2.5)); // the veils' trail builds up and lets go a little late
+    veils.forEach(function (v, q) {
+      v.mesh.rotation.y = v.turn + veilLag * 0.3 * (1 + q);
+      v.twist.value = Math.max(-0.9, Math.min(0.9, veilLag * (1 + q)));
+    });
     var pulse = calm ? 1 : 0.8 + 0.3 * Math.sin(now / 1000 * 2.3);
     for (var g = 0; g < glitterMats.length; g++) glitterMats[g].emissiveIntensity = glitterMats[g].userData.sparkle * pulse;
     syncSkirt(); updateBows(); updateLace(); updatePaint(dt); syncPetti(); updateSparks(dt, now / 1000); updateTrail(dt, now / 1000);

@@ -26,7 +26,8 @@ This file keeps track of what has been done on the dress game and what comes nex
   princess in an animated film: still with weight, but really twirling. (Done the same day, in the preview.)
 
 - 2026-12-03 (later): Nez asked for more layers under the skirt so it looks pretty while it twirls.
-  First try not kept; see the Done list. Waiting on Nez to pick a direction.
+  First try not kept; see the Done list. Nez then picked sheer layers on the outside that swirl, sharing
+  film twirl clips as the feeling to aim for (movement only; nothing copied from the costume). Done.
 
 ## Done
 
@@ -229,6 +230,17 @@ This file keeps track of what has been done on the dress game and what comes nex
   put in the preview. Ideas that might work better: let the hem lift higher on light cloths so there's
   more to see underneath; make the visible frill at the hem a proper ruffled flounce; or give silk and
   lace sheer overskirt layers on the outside that trail behind each other when it spins.
+
+- 2026-12-03 (later still, Nez picked this): Sheer overskirts that swirl. Silk, lace and chiffon gowns now
+  have two layers of sheer cloth over the skirt, dyed with it but paler, each a little further out and
+  turned a little from the one beneath, so the folds don't line up and you see layer over layer, with the
+  hems spreading on the floor one beyond the other. When the dress spins they trail behind, the outer one
+  most and more at the hem than at the waist, so they wind round in a spiral; when it stops they catch up
+  a moment later. They share the skirt's cloth and are twisted while drawing, so they cost almost nothing
+  on phones. Satin, velvet, sequins, pleats and tulle look as before. Checked in test renders (silk at
+  rest, mid-twirl and just after the stop; lace mid-twirl; chiffon; satin unchanged; a phone-sized screen),
+  no errors. Small white flaps of the hem frill show for a moment during a fast spin; they were there
+  before too and could be smoothed next.
 
 ## Next ideas
 
