@@ -299,10 +299,20 @@ This file keeps track of what has been done on the dress game and what comes nex
   the skirt point for point, tucked inside and lifting only half as far, so it can only show below a
   lifted hem. Checked a taffeta twirl at six moments: no white through the skirt, froth under the hem.
 
+- 2026-12-05: v2 can save a dress as a link. A small brown-paper pattern envelope sits under the Twirl
+  button, called Save. Tapping it writes the dress into the link after the #: the cloth, skirt shape,
+  neckline, sheer layers, the color of the bodice, skirt, layers and trim, and the backdrop (plain, fade
+  or your own two colors; a photo from the phone can't fit in a link, so the slip says it's left out).
+  On a computer the link is copied and a little stitched linen slip says so; on a phone the share sheet
+  opens. Opening the link brings the same dress back. Checked in a test browser: made a velvet mermaid
+  with a V-neck, lots of layers, plum bodice, wine skirt, champagne trim on the Sea glass fade, saved,
+  opened the copied link in a new tab and got the same dress (screenshots side by side); also a
+  your-own-colors backdrop, and a silk ball gown link on a phone-sized screen, no errors. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
-1. Carry over save-as-link and take-a-picture.
+1. Carry over take-a-picture (a card next to the Save envelope). Save-as-link is done.
 2. Sleeves (puff, bell, off-shoulder) now that the form has shoulders.
 3. Trims along edges: lace edging, pearl piping, ruffles on necklines and tiers.
 4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
