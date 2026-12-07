@@ -53,10 +53,13 @@
   #twirl:hover b, #twirl:focus-visible b { transform: rotate(25deg); }
   #twirl span { background: var(--linen); padding: 2px 7px 0; font-size: 0.8rem; box-shadow: var(--drop); }
   /* Save is a brown-paper pattern envelope tucked under Twirl: the dress goes in it as a link */
-  #save { position: fixed; top: 96px; right: 16px; background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-  #save svg { width: 52px; height: 40px; display: block; filter: drop-shadow(2px 3px 0 rgba(18, 12, 8, 0.45)); transition: transform 0.2s; }
+  /* and Picture, under it, is a little cream portrait card with a gown sketched in its oval window */
+  #save, #snap { position: fixed; top: 96px; right: 16px; background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  #snap { top: 166px; }
+  #save svg, #snap svg { width: 52px; height: 40px; display: block; filter: drop-shadow(2px 3px 0 rgba(18, 12, 8, 0.45)); transition: transform 0.2s; }
   #save:hover svg, #save:focus-visible svg { transform: rotate(-6deg); }
-  #save span { background: var(--linen); padding: 2px 7px 0; font-size: 0.8rem; box-shadow: var(--drop); }
+  #snap:hover svg, #snap:focus-visible svg { transform: rotate(6deg); }
+  #save span, #snap span { background: var(--linen); padding: 2px 7px 0; font-size: 0.8rem; box-shadow: var(--drop); }
   /* a little stitched linen slip that says what just happened, then fades */
   .slip { position: fixed; left: 50%; bottom: calc(var(--panel) + 14px); transform: translate(-50%, 6px); max-width: calc(100vw - 32px);
     background: var(--linen); padding: 7px 14px 5px; font-size: 0.78rem; box-shadow: var(--drop); outline: 1.5px dashed var(--rose); outline-offset: -5px;
@@ -117,9 +120,10 @@
     .label p { display: none; }
     #twirl b { width: 50px; height: 50px; }
     #save { top: 86px; right: 12px; }
+    #snap { top: 152px; right: 12px; }
     .drawer { font-size: 0.74rem; }
   }
-  @media (prefers-reduced-motion: reduce) { .pick, #twirl b, #save svg, .slip { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .pick, #twirl b, #save svg, #snap svg, .slip { transition: none; } }
 </style>
 </head>
 <body>
@@ -140,6 +144,15 @@
     <circle cx="26" cy="22" r="2.4" fill="#a2454e" stroke="#33261f" stroke-width="0.9"/>
   </svg>
   <span>Save</span>
+</button>
+<button id="snap" aria-label="Take a picture of this dress to keep">
+  <svg viewBox="0 0 52 40" aria-hidden="true">
+    <path d="M14 2.5 L38.5 2 L39 37.5 L14.5 38 Z" fill="#f3ecdc" stroke="#33261f" stroke-width="1.3" stroke-linejoin="round"/>
+    <ellipse cx="26.5" cy="16.5" rx="8.5" ry="10.5" fill="#e8dcc0" stroke="#33261f" stroke-width="1.1"/>
+    <path d="M25 12 L28 12 L27.3 16 L31.5 23.5 L21.5 23.5 L25.7 16 Z" fill="none" stroke="#a2454e" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M19 32.5 L34 32.3" stroke="#6a5847" stroke-width="0.8"/>
+  </svg>
+  <span>Picture</span>
 </button>
 <div class="slip" id="slip" role="status" aria-live="polite"></div>
 
@@ -746,8 +759,8 @@
     ["Ballroom", "radial-gradient(ellipse at 50% 30%, #f2dfb4, #a88452 65%, #4f3a22)"], ["Moonlight", "radial-gradient(ellipse at 50% 30%, #c7d0e0, #46506b 70%, #1d2233)"]];
   // backCode is a short name for the backdrop so it can go in a saved link: p2 is the third plain color,
   // f0 the first fade, m plus two hex colors is your own fade. A photo can't fit in a link, so it's left out.
-  var backCode = "f0";
-  function setBackdrop(css, btn, code) { backdrop.style.background = css; backdrop.style.backgroundSize = "cover"; backdrop.style.backgroundPosition = "center"; pressOnly(backBtns, btn); backCode = code; }
+  var backCode = "f0", backPaint = FADES[0][1], photoImg = null; // backPaint: what's behind the dress, kept for pictures
+  function setBackdrop(css, btn, code) { backPaint = css; backdrop.style.background = css; backdrop.style.backgroundSize = "cover"; backdrop.style.backgroundPosition = "center"; pressOnly(backBtns, btn); backCode = code; }
   var plainBtns = PLAINS.map(function (p, n) { var b = pick("plains", "tile", '<i style="--c:' + p[1] + '"></i>', p[0], function () { setBackdrop(p[1], b, "p" + n); }); backBtns.push(b); return b; });
   var fadeBtns = FADES.map(function (p, n) { var b = pick("fades", "tile", '<i style="--c:' + p[1] + '"></i>', p[0], function () { setBackdrop(p[1], b, "f" + n); }); backBtns.push(b); if (n === 0) pressOnly(backBtns, b); return b; });
   var mineA = document.getElementById("mineA"), mineB = document.getElementById("mineB"), mineUse = document.getElementById("mineUse"); backBtns.push(mineUse);
@@ -760,6 +773,7 @@
   photoBtn.querySelector("input").addEventListener("change", function (e) { // a photo from the phone; it stays on the phone, nothing is uploaded anywhere
     var file = e.target.files && e.target.files[0]; if (!file) return;
     var url = URL.createObjectURL(file);
+    photoImg = new Image(); photoImg.src = url; // kept so a picture can have the photo behind the dress too
     photoBtn.querySelector("i").style.setProperty("--c", "url(" + url + ")");
     setBackdrop("url(" + url + ") center / cover no-repeat", photoBtn, null);
   });
@@ -792,6 +806,62 @@
     if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ title: document.title, url: link }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { slip("Link copied: send it to bring this dress back" + note); }, function () { slip("Saved in the address bar: copy it from there" + note); });
     else slip("Saved in the address bar: copy it from there" + note);
+  });
+
+  // ---------- taking a picture ----------
+  // The dress is drawn on a see-through canvas with the backdrop behind it on the page, so a picture has
+  // to paint the backdrop first and then lay the dress over it. The backdrops are only a few kinds
+  // (a plain color, a straight or round fade, a photo), so it's easiest to paint them again here.
+  function paintBackdrop(g, W, H) { // W, H: the whole window, in picture pixels
+    if (/^url\(/.test(backPaint)) {
+      if (!photoImg || !photoImg.naturalWidth) return;
+      var s = Math.max(W / photoImg.naturalWidth, H / photoImg.naturalHeight), iw = photoImg.naturalWidth * s, ih = photoImg.naturalHeight * s;
+      g.drawImage(photoImg, (W - iw) / 2, (H - ih) / 2, iw, ih); return; // "cover", like the page
+    }
+    var stops = backPaint.match(/#[0-9a-f]{6}(\s+\d+%)?/gi) || ["#5a4838"];
+    if (stops.length === 1) { g.fillStyle = stops[0]; g.fillRect(0, 0, W, H); return; }
+    var fade, at = /at (\d+)% (\d+)%/.exec(backPaint);
+    if (at) { // a round fade: CSS stretches the circle into an ellipse that reaches the farthest corner
+      var cx = W * at[1] / 100, cy = H * at[2] / 100, rx = Math.max(cx, W - cx) * Math.SQRT2, ry = Math.max(cy, H - cy) * Math.SQRT2;
+      g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
+      fade = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    } else fade = g.createLinearGradient(0, 0, 0, H); // a straight fade, top to bottom
+    stops.forEach(function (st, n) {
+      var pc = /(\d+)%/.exec(st);
+      fade.addColorStop(pc ? pc[1] / 100 : n / (stops.length - 1), st.slice(0, 7));
+    });
+    g.fillStyle = fade;
+    if (at) { g.fillRect(-cx, -cy * rx / ry, W, H * rx / ry); g.restore(); } else g.fillRect(0, 0, W, H);
+  }
+  // The picture is cropped round the dress (wide enough for the skirt when it flares) and mounted on a cream card with a thin inked line
+  // and the title underneath, like an old cabinet photograph.
+  document.getElementById("snap").addEventListener("click", function () {
+    renderer.render(scene, camera); // draw a fresh frame so the picture is exactly what's on screen
+    var w = canvas.width, h = canvas.height, cw = Math.min(w, Math.round(h * 0.95)), sx = Math.round((w - cw) / 2);
+    var pad = Math.round(cw * 0.06), foot = Math.round(cw * 0.13), px = w / canvas.clientWidth;
+    var card = document.createElement("canvas"); card.width = cw + pad * 2; card.height = h + pad + foot;
+    var g = card.getContext("2d");
+    g.fillStyle = "#f3ecdc"; g.fillRect(0, 0, card.width, card.height);
+    g.save(); g.beginPath(); g.rect(pad, pad, cw, h); g.clip(); g.translate(pad - sx, pad);
+    paintBackdrop(g, window.innerWidth * px, window.innerHeight * px); g.restore();
+    g.drawImage(canvas, sx, 0, cw, h, pad, pad, cw, h);
+    g.strokeStyle = "#33261f"; g.lineWidth = Math.max(1, cw / 400); g.strokeRect(pad, pad, cw, h);
+    g.fillStyle = "#33261f"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "italic 600 " + Math.round(foot * 0.32) + "px 'Playfair Display', serif";
+    g.fillText("The Dress That Can't Decide", card.width / 2, pad + h + foot * 0.5);
+    card.toBlob(function (blob) {
+      if (!blob) { slip("Sorry, the picture didn't come out. Try again?"); return; }
+      var file = new File([blob], "my-dress.png", { type: "image/png" });
+      // On a phone, the share sheet can save it to photos; on a computer it goes to downloads.
+      if (navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: document.title }).catch(function () {});
+      } else {
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-dress.png";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        slip("Picture taken: it's in your downloads as my-dress.png");
+      }
+    }, "image/png");
   });
 
   // ---------- frame ----------

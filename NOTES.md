@@ -309,10 +309,19 @@ This file keeps track of what has been done on the dress game and what comes nex
   opened the copied link in a new tab and got the same dress (screenshots side by side); also a
   your-own-colors backdrop, and a silk ball gown link on a phone-sized screen, no errors. Only in v2/, not live.
 
+- 2026-12-07: v2 can take a picture. A little cream portrait card with a gown sketched in its oval window
+  sits under the Save envelope, called Picture. Tapping it crops the dress upright, paints the chosen
+  backdrop behind it (plain color, soft fade, your own two colors, or the phone photo), and mounts it on a
+  cream card with a thin inked line and "The Dress That Can't Decide" written underneath. On a computer it
+  downloads as my-dress.png and the linen slip says so; on a phone the share sheet opens so it can go to
+  photos. Checked in a test browser: took pictures of a velvet V-neck on Candlelight, satin on plain Blush,
+  silk on Sea glass on a phone-sized screen, and taffeta on a photo backdrop, and looked at each PNG (they
+  match the screen, the whole skirt fits), no errors. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
-1. Carry over take-a-picture (a card next to the Save envelope). Save-as-link is done.
+1. (Save-as-link and take-a-picture are done.)
 2. Sleeves (puff, bell, off-shoulder) now that the form has shoulders.
 3. Trims along edges: lace edging, pearl piping, ruffles on necklines and tiers.
 4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
