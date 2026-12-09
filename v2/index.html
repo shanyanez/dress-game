@@ -166,6 +166,7 @@
   <div class="tray" role="tabpanel" id="t-shape" aria-labelledby="d-shape">
     <div class="group"><h2>Skirt</h2><div class="row" id="skirts"></div></div>
     <div class="group"><h2>Neckline</h2><div class="row" id="necks"></div></div>
+    <div class="group"><h2>Sleeves</h2><div class="row" id="sleeves"></div></div>
     <div class="group"><h2>Sheer layers</h2><div class="row" id="layers"></div></div>
   </div>
   <div class="tray" role="tabpanel" id="t-cloth" aria-labelledby="d-cloth" hidden>
@@ -467,6 +468,58 @@
     m.geometry.translate(0, -W, 0); m.scale.set(1, 1.7, 1); m.position.y = W; dress.add(m); return m;
   })();
 
+  // ---------- sleeves ----------
+  // The form has no arms, so each sleeve is sewn round an imaginary upper arm hanging from the shoulder.
+  // top: where the arm starts (how far out, how high above the waist). tilt: how far the arm leans out.
+  // r(u): how wide the sleeve is a fraction u of the way down. gather: how deeply the cloth is gathered.
+  var SLEEVES = {
+    bare: { label: "Bare" },
+    puff: { label: "Puff", top: [0.142, 0.318], tilt: 0.3, len: 0.14, gather: 0.008,
+      r: function (u) { return 0.026 + 0.056 * Math.pow(Math.sin(Math.PI * u), 0.6) * (1 - 0.3 * u); } }, // narrow at both ends, so the top tucks into the shoulder
+    off: { label: "Off-shoulder", top: [0.152, 0.245], tilt: 0.5, len: 0.1, gather: 0.007,
+      r: function (u) { return 0.036 + 0.04 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + u)), 0.7) * (1 - 0.25 * u); } },
+    bell: { label: "Bell", top: [0.15, 0.27], tilt: 0.36, len: 0.15, gather: 0, wave: 0.009,
+      r: function (u) { return 0.028 + 0.075 * Math.pow(u, 1.2); } }
+  };
+  var SLEEVE_PIECES = {
+    bare: "M8 8 L17 8 Q19 22 33 22 L42 22 L40 44 L10 44 Z",
+    puff: "M5 38 Q4 8 25 5 Q46 8 45 38 Q25 44 5 38 Z",
+    off: "M4 16 Q25 26 46 16 L46 32 Q25 42 4 32 Z",
+    bell: "M15 8 Q25 3 35 8 L46 42 Q25 46 4 42 Z"
+  };
+  var sleeveName = SLEEVES[opt("sleeves")] ? opt("sleeves") : "bare";
+  var SA = 48, SU = 14, sleeves = [], cuffs = [];
+  for (var sd = -1; sd <= 1; sd += 2) {
+    var sm = new THREE.Mesh(grid(SA, SU)); sm.castShadow = true; sm.userData.side = sd; dress.add(sm); sleeves.push(sm);
+  }
+  function cutSleeves() {
+    var S = SLEEVES[sleeveName];
+    sleeves.forEach(function (m, n) {
+      m.visible = !!S.r; if (cuffs[n]) { dress.remove(cuffs[n]); cuffs[n].geometry.dispose(); cuffs[n] = null; }
+      if (!S.r) return;
+      // Down the arm (d) and two directions across it (e1 out to the side, e2 to the front).
+      var side = m.userData.side, d = new THREE.Vector3(side * Math.sin(S.tilt), -Math.cos(S.tilt), 0);
+      var e1 = new THREE.Vector3(side * Math.cos(S.tilt), Math.sin(S.tilt), 0), e2 = new THREE.Vector3(0, 0, 1);
+      var p = m.geometry.attributes.position.array, c = m.geometry.attributes.color.array, hem = [];
+      for (var j = 0; j < SU; j++) for (var i = 0; i <= SA; i++) {
+        var u = j / (SU - 1), v = 2 * Math.PI * i / SA, o = (j * (SA + 1) + i) * 3;
+        // A puff is gathered into the seams at both ends, so its folds are tight there and fan out softly
+        // across the middle. A bell isn't gathered; its hem falls in soft waves instead.
+        var fold = Math.sin(v * 12 + 0.7 * Math.sin(v * 4)), ends = 0.55 + 0.45 * Math.cos(2 * Math.PI * u);
+        var r = S.r(u) + S.gather * fold * ends + (S.wave || 0) * fold * u * u;
+        P.set(side * S.top[0], W + S.top[1], 0).addScaledVector(d, S.len * u)
+          .addScaledVector(e1, r * Math.cos(v)).addScaledVector(e2, r * Math.sin(v));
+        P.toArray(p, o);
+        c[o] = c[o + 1] = c[o + 2] = 0.92 + 0.25 * fold * (S.gather ? ends : u); // shade the hollows of the folds
+        if (j === SU - 1 && i < SA) hem.push(P.clone());
+      }
+      m.geometry.attributes.color.needsUpdate = true; finish(m.geometry);
+      // a narrow band of the trim finishes the edge of the sleeve
+      var cuff = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hem, true), 96, 0.004, 8, true), sash.material);
+      cuff.castShadow = true; dress.add(cuff); cuffs[n] = cuff;
+    });
+  }
+
   // ---------- skirt shapes ----------
   // Each skirt is drawn as its outline from the side: how far out from the middle (r) at each height
   // below the waist (dy). A ball gown puffs straight out from the waist over its petticoats and falls
@@ -635,7 +688,11 @@
     lining.material = clothMat(CLOTHS.satin, dyes.skirt, 0.1); // a plain satin lining in the same dye
     bodice.material = clothMat(sheer ? CLOTHS.satin : cloth, dyes.bodice, 0);
     var trim = clothMat(CLOTHS.satin, dyes.trim, 0); frill.material = hem.material = trim;
+    // sleeves are cut from the bodice's cloth; sheer cloth makes sheer sleeves over the bare form
+    var sleeveMat = clothMat(cloth, dyes.bodice, 0.05, sheer ? Math.min(1, cloth.sheer + 0.2) : undefined);
+    sleeves.forEach(function (m) { m.material = sleeveMat; });
     sash.material = trim.clone(); sash.material.vertexColors = false; // the ribbon has no fold shading of its own
+    cuffs.forEach(function (m) { if (m) m.material = sash.material; }); // the sleeve edges are the same ribbon
     layers.forEach(function (L, q) {
       L.mesh.material = clothMat(CLOTHS.chiffon, dyes.layers, 0.1 + 0.1 * q, 0.19);
       L.mesh.visible = q < LAYERS[layersName].n;
@@ -705,6 +762,11 @@
   Object.keys(NECKS).forEach(function (name) {
     var b = pick("necks", "piece", pieceSvg(NECK_PIECES[name]), NECKS[name].label, function () { neckName = name; cutBodice(); pressOnly(neckBtns, b); });
     neckBtns.push(b); if (name === neckName) pressOnly(neckBtns, b);
+  });
+  var sleeveBtns = [];
+  Object.keys(SLEEVES).forEach(function (name) {
+    var b = pick("sleeves", "piece", pieceSvg(SLEEVE_PIECES[name]), SLEEVES[name].label, function () { sleeveName = name; cutSleeves(); pressOnly(sleeveBtns, b); });
+    sleeveBtns.push(b); if (name === sleeveName) pressOnly(sleeveBtns, b);
   });
   var layerBtns = [];
   Object.keys(LAYERS).forEach(function (name) {
@@ -793,7 +855,7 @@
     clearTimeout(slipTimer); slipTimer = setTimeout(function () { slipEl.classList.remove("show"); }, 3200);
   }
   function dressLink() {
-    var bits = ["f=" + clothName, "neck=" + neckName, "skirt=" + skirtName, "layers=" + layersName,
+    var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "skirt=" + skirtName, "layers=" + layersName,
       "bo=" + dyes.bodice.slice(1), "sk=" + dyes.skirt.slice(1), "ly=" + dyes.layers.slice(1), "tr=" + dyes.trim.slice(1)];
     if (backCode) bits.push("bg=" + backCode);
     return location.href.split(/[?#]/)[0] + "#" + bits.join("&"); // drop any old settings first, so only these count
@@ -900,7 +962,7 @@
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
-  dressUp();
+  dressUp(); cutSleeves();
   requestAnimationFrame(frame);
 })();
 </script>

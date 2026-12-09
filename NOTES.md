@@ -318,11 +318,23 @@ This file keeps track of what has been done on the dress game and what comes nex
   silk on Sea glass on a phone-sized screen, and taffeta on a photo backdrop, and looked at each PNG (they
   match the screen, the whole skirt fits), no errors. Only in v2/, not live.
 
+- 2026-12-09: v2 has sleeves. A new "Sleeves" row in the Shape drawer, with tissue pattern pieces like the
+  necklines: Bare, Puff (a gathered puff that sits on the shoulder and is pulled in to a narrow band),
+  Off-shoulder (smaller puffs sitting lower, just off the shoulders under the neckline ruffle) and Bell (a
+  soft flared sleeve that hangs from under the ruffle with a wavy hem). They are cut from the bodice's cloth
+  and dye (sheer cloths make sheer sleeves), the gathers are shaded darker in their hollows, and each edge is
+  finished with a thin band of the trim ribbon. The choice is saved in the dress link. Checked in test
+  renders: each sleeve close up (puff on a sweetheart, off-shoulder on a straight neck, bell on a plum
+  square neck), chiffon puffs on the whole gown, off-shoulder on a phone-sized screen, and a bell mid-twirl
+  from the side; then clicked through all four in a test browser, saved a link, opened it in a new tab and
+  got the same sleeves back, no errors. Sleeves turn with the form but don't swing on their own yet.
+  Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
 1. (Save-as-link and take-a-picture are done.)
-2. Sleeves (puff, bell, off-shoulder) now that the form has shoulders.
+2. (Sleeves done 2026-12-09.) Maybe later: let sleeves sway a little when the dress twirls; long sleeves.
 3. Trims along edges: lace edging, pearl piping, ruffles on necklines and tiers.
 4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
