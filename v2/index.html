@@ -94,6 +94,7 @@
   .piece .sew { fill: none; stroke: var(--ink-soft); stroke-width: 0.9; stroke-dasharray: 2.2 2; }
   .piece .pin { fill: var(--brass); stroke: var(--ink); stroke-width: 0.9; }
   .piece[aria-pressed="true"] .pin { fill: var(--rose); }
+  .piece .trim { fill: #fbf6ec; stroke: var(--ink); stroke-width: 0.9; stroke-linejoin: round; }
   .swatch i { display: block; width: 52px; height: 44px; box-shadow: var(--drop); }
   .swatch[aria-pressed="true"] i { outline: 2px solid var(--rose); outline-offset: 2px; }
   .tag { border: 0; cursor: pointer; background: #fff8ea; padding: 5px 8px 3px; font-size: 0.72rem; box-shadow: 1px 1px 0 rgba(0,0,0,0.25); white-space: nowrap; }
@@ -167,6 +168,7 @@
     <div class="group"><h2>Skirt</h2><div class="row" id="skirts"></div></div>
     <div class="group"><h2>Neckline</h2><div class="row" id="necks"></div></div>
     <div class="group"><h2>Sleeves</h2><div class="row" id="sleeves"></div></div>
+    <div class="group"><h2>Neck edge</h2><div class="row" id="edges"></div></div>
     <div class="group"><h2>Sheer layers</h2><div class="row" id="layers"></div></div>
   </div>
   <div class="tray" role="tabpanel" id="t-cloth" aria-labelledby="d-cloth" hidden>
@@ -457,10 +459,57 @@
       }
     }
     bodiceGeo.attributes.color.needsUpdate = true; finish(bodiceGeo); finish(frillGeo);
+    cutEdge();
   }
-  cutBodice();
   var bodice = new THREE.Mesh(bodiceGeo); bodice.castShadow = true; dress.add(bodice);
   var frill = new THREE.Mesh(frillGeo); frill.castShadow = true; dress.add(frill);
+
+  // ---------- neck edge ----------
+  // What finishes the top of the bodice: the gathered ruffle above, a band of scalloped lace that
+  // hangs down over the bodice from a thin piped edge, or a row of little pearls sewn along it.
+  var EDGES = { ruffle: { label: "Ruffle" }, lace: { label: "Lace" }, pearls: { label: "Pearls" } };
+  var edgeName = EDGES[opt("edge")] ? opt("edge") : "ruffle";
+  var LR = 6, laceEdge = new THREE.Mesh(grid(FN, LR)); laceEdge.castShadow = true; dress.add(laceEdge);
+  (function () { // the lace pattern is drawn for the skirt's size, so shrink it to suit a narrow band
+    var uv = laceEdge.geometry.attributes.uv.array;
+    for (var k = 0; k < uv.length; k += 2) { uv[k] *= 8 / 26; uv[k + 1] *= 0.5 / 10; }
+  })();
+  var piping = new THREE.Mesh(); piping.castShadow = true; dress.add(piping);
+  var PEARL = 0.005, MAXP = 200, pearls = new THREE.InstancedMesh(new THREE.SphereGeometry(PEARL, 12, 8),
+    new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xefe7da).convertSRGBToLinear(), roughness: 0.22, sheen: 0.5,
+      sheenColor: new THREE.Color(0xf6e3e6), iridescence: 0.35, iridescenceIOR: 1.6, envMapIntensity: 1.1 }), MAXP);
+  pearls.castShadow = true; dress.add(pearls);
+  function cutEdge() {
+    var ny = NECKS[neckName].y, line = [], p = laceEdge.geometry.attributes.position.array;
+    // The lace falls about 4 cm down the bodice, following the form, and its bottom edge is cut in
+    // scallops (rounded arches with points between, like real lace edging). It's gathered very lightly.
+    for (var i = 0; i <= FN; i++) {
+      var ph = -Math.PI + 2 * Math.PI * i / FN, w = 2 * Math.PI * i / FN;
+      var scallop = 0.66 + 0.34 * Math.sqrt(Math.abs(Math.sin(w * 22)));
+      for (var k = 0; k < LR; k++) {
+        var tk = k / (LR - 1);
+        onForm(ny(ph) + 0.004 - 0.042 * tk * scallop, ph, 0.012 + 0.003 * tk + 0.0015 * tk * Math.sin(w * 44), P);
+        P.toArray(p, (k * (FN + 1) + i) * 3);
+      }
+      if (i < FN) line.push(onForm(ny(ph) + 0.002, ph, 0.01, new THREE.Vector3()));
+    }
+    finish(laceEdge.geometry);
+    piping.geometry.dispose(); piping.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line, true), 300, 0.0035, 8, true);
+    // Pearls are threaded at an even spacing along the edge, however long the neckline is.
+    var M = new THREE.Matrix4(), n = 0, gone = 0;
+    for (var j = 1; j <= line.length && n < MAXP; j++) {
+      var a = line[j - 1], b = line[j % line.length]; gone += a.distanceTo(b);
+      if (gone >= PEARL * 2.15) { gone = 0; M.makeTranslation(b.x, b.y, b.z); pearls.setMatrixAt(n++, M); }
+    }
+    pearls.count = n; pearls.instanceMatrix.needsUpdate = true;
+  }
+  function showEdge() {
+    frill.visible = edgeName === "ruffle";
+    laceEdge.visible = edgeName === "lace";
+    piping.visible = edgeName !== "ruffle";
+    pearls.visible = edgeName === "pearls";
+  }
+  cutBodice(); showEdge();
   var sash = (function () { // a ribbon round the waist
     var f = formAt(0), pts = [];
     for (var i = 0; i < 64; i++) { var a = i / 64 * Math.PI * 2; pts.push(new THREE.Vector3((f[0] + 0.013) * Math.sin(a), W, (f[1] + 0.013) * Math.cos(a))); }
@@ -486,6 +535,13 @@
     puff: "M5 38 Q4 8 25 5 Q46 8 45 38 Q25 44 5 38 Z",
     off: "M4 16 Q25 26 46 16 L46 32 Q25 42 4 32 Z",
     bell: "M15 8 Q25 3 35 8 L46 42 Q25 46 4 42 Z"
+  };
+  // the neck-edge pieces are a plain bodice front with the trim drawn along its top
+  var EDGE_PIECES = {
+    ruffle: '<path class="trim" d="M7 13 q1.7 -5 3.4 0 q1.7 -5 3.4 0 q1.7 -5 3.4 0 q1.7 -5 3.4 0 q1.7 -5 3.4 0 q1.7 -5 3.4 0 q1.7 -5 3.4 0 q1.7 -5 3.4 0 q1.7 -5 3.4 0 q1.7 -5 3.4 0 Z"/>',
+    lace: '<path class="trim" d="M8 11 L42 11 L42 15 q-2.1 4 -4.25 0 q-2.1 4 -4.25 0 q-2.1 4 -4.25 0 q-2.1 4 -4.25 0 q-2.1 4 -4.25 0 q-2.1 4 -4.25 0 q-2.1 4 -4.25 0 q-2.1 4 -4.25 0 Z"/>' +
+      '<path class="sew" d="M9 13 L41 13"/>',
+    pearls: [10, 14, 18, 22, 26, 30, 34, 38].map(function (x) { return '<circle class="trim" cx="' + x + '" cy="12" r="1.8"/>'; }).join("")
   };
   var sleeveName = SLEEVES[opt("sleeves")] ? opt("sleeves") : "bare";
   var SA = 48, SU = 14, sleeves = [], cuffs = [];
@@ -693,6 +749,8 @@
     sleeves.forEach(function (m) { m.material = sleeveMat; });
     sash.material = trim.clone(); sash.material.vertexColors = false; // the ribbon has no fold shading of its own
     cuffs.forEach(function (m) { if (m) m.material = sash.material; }); // the sleeve edges are the same ribbon
+    piping.material = sash.material; // and so is the piped neck edge
+    laceEdge.material = clothMat(CLOTHS.lace, dyes.trim, 0); // the lace edging takes the trim's dye
     layers.forEach(function (L, q) {
       L.mesh.material = clothMat(CLOTHS.chiffon, dyes.layers, 0.1 + 0.1 * q, 0.19);
       L.mesh.visible = q < LAYERS[layersName].n;
@@ -767,6 +825,12 @@
   Object.keys(SLEEVES).forEach(function (name) {
     var b = pick("sleeves", "piece", pieceSvg(SLEEVE_PIECES[name]), SLEEVES[name].label, function () { sleeveName = name; cutSleeves(); pressOnly(sleeveBtns, b); });
     sleeveBtns.push(b); if (name === sleeveName) pressOnly(sleeveBtns, b);
+  });
+  var edgeBtns = [];
+  Object.keys(EDGES).forEach(function (name) {
+    var b = pick("edges", "piece", pieceSvg("M8 12 L42 12 L40 44 L10 44 Z").replace("</svg>", EDGE_PIECES[name] + "</svg>"), EDGES[name].label,
+      function () { edgeName = name; showEdge(); pressOnly(edgeBtns, b); });
+    edgeBtns.push(b); if (name === edgeName) pressOnly(edgeBtns, b);
   });
   var layerBtns = [];
   Object.keys(LAYERS).forEach(function (name) {
@@ -855,7 +919,7 @@
     clearTimeout(slipTimer); slipTimer = setTimeout(function () { slipEl.classList.remove("show"); }, 3200);
   }
   function dressLink() {
-    var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "skirt=" + skirtName, "layers=" + layersName,
+    var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "edge=" + edgeName, "skirt=" + skirtName, "layers=" + layersName,
       "bo=" + dyes.bodice.slice(1), "sk=" + dyes.skirt.slice(1), "ly=" + dyes.layers.slice(1), "tr=" + dyes.trim.slice(1)];
     if (backCode) bits.push("bg=" + backCode);
     return location.href.split(/[?#]/)[0] + "#" + bits.join("&"); // drop any old settings first, so only these count

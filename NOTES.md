@@ -330,12 +330,23 @@ This file keeps track of what has been done on the dress game and what comes nex
   got the same sleeves back, no errors. Sleeves turn with the form but don't swing on their own yet.
   Only in v2/, not live.
 
+- 2026-12-11: v2 has a choice of neck edge. A new "Neck edge" row in the Shape drawer (little tissue bodice
+  fronts with the trim drawn along the top): Ruffle (the gathered ruffle as before), Lace (a band of scalloped
+  lace about 4 cm deep that hangs down over the bodice from a thin piped edge, dyed with the trim) and Pearls
+  (a row of small ivory pearls with a soft sheen, threaded evenly along the piped edge however long the
+  neckline is). Both follow whichever neckline is chosen, and the choice is saved in the dress link. Checked in
+  test renders: lace and pearls close up on the sweetheart, champagne lace on a plum velvet V-neck, pearls on a
+  straight neck with off-shoulder sleeves from the side, lace on the whole silk gown, and pearls with puff
+  sleeves on a phone-sized screen; then clicked through all three in a test browser, changed the neckline,
+  saved, and the link carried the pearls, no errors. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
 1. (Save-as-link and take-a-picture are done.)
 2. (Sleeves done 2026-12-09.) Maybe later: let sleeves sway a little when the dress twirls; long sleeves.
-3. Trims along edges: lace edging, pearl piping, ruffles on necklines and tiers.
+3. (Neck edge done 2026-12-11: ruffle, lace, pearls.) Still to do: the same trims round the hem and
+   sleeve edges, and tiered ruffles down the skirt.
 4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 
