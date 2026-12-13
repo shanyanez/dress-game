@@ -340,13 +340,26 @@ This file keeps track of what has been done on the dress game and what comes nex
   sleeves on a phone-sized screen; then clicked through all three in a test browser, changed the neckline,
   saved, and the link carried the pearls, no errors. Only in v2/, not live.
 
+- 2026-12-13: v2 has a choice of hem edge, to match the neck edge. A new "Hem edge" row in the Shape drawer
+  (little tissue skirt panels with the trim drawn along the bottom): Ruffle (the gathered ruffle as before),
+  Lace (a band of ivory lace about 9 cm deep laid over the bottom of the skirt, coming down to the hem in
+  shallow scallops, dyed with the trim) and Pearls (a row of pearls a little bigger than the neck ones, sewn
+  evenly just above the hem). Both are laid out again every frame from the skirt itself, so they ripple with
+  the folds and swing out with the hem when it twirls. The choice is saved in the dress link. The lace took
+  three tries: at first its little flowers showed as big white polka dots, and where it hung past the hem
+  you saw the dark floor through it; now it stops at the hem and is a little denser, so from a step back it
+  reads as a soft lace border. Checked in test renders: lace on the pink ball gown, pearls on the ball gown
+  and on an A-line on a phone-sized screen, pearls mid-twirl; and clicked through all three in a test
+  browser, twirled and saved (the link carried hem=pearls), no errors. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
 1. (Save-as-link and take-a-picture are done.)
 2. (Sleeves done 2026-12-09.) Maybe later: let sleeves sway a little when the dress twirls; long sleeves.
-3. (Neck edge done 2026-12-11: ruffle, lace, pearls.) Still to do: the same trims round the hem and
-   sleeve edges, and tiered ruffles down the skirt.
+3. (Neck edge done 2026-12-11, hem edge 2026-12-13: ruffle, lace, pearls.) Still to do: the same trims
+   on the sleeve edges, and tiered ruffles down the skirt. Maybe a lace hem that's a little more see-through
+   close up (it reads as almost solid ivory from the usual distance).
 4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 

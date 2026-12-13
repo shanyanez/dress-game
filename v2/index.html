@@ -169,6 +169,7 @@
     <div class="group"><h2>Neckline</h2><div class="row" id="necks"></div></div>
     <div class="group"><h2>Sleeves</h2><div class="row" id="sleeves"></div></div>
     <div class="group"><h2>Neck edge</h2><div class="row" id="edges"></div></div>
+    <div class="group"><h2>Hem edge</h2><div class="row" id="hems"></div></div>
     <div class="group"><h2>Sheer layers</h2><div class="row" id="layers"></div></div>
   </div>
   <div class="tray" role="tabpanel" id="t-cloth" aria-labelledby="d-cloth" hidden>
@@ -543,6 +544,12 @@
       '<path class="sew" d="M9 13 L41 13"/>',
     pearls: [10, 14, 18, 22, 26, 30, 34, 38].map(function (x) { return '<circle class="trim" cx="' + x + '" cy="12" r="1.8"/>'; }).join("")
   };
+  // the hem-edge pieces are the bottom of a skirt panel with the trim drawn along its hem
+  var HEM_PIECES = {
+    ruffle: '<path class="trim" d="M5 32 L45 32 L45 35' + new Array(21).join(" q-1 4 -2 0") + ' Z"/>',
+    lace: '<path class="trim" d="M5 31 L45 31 L45 35' + new Array(9).join(" q-2.5 4.5 -5 0") + ' Z"/><path class="sew" d="M6 33 L44 33"/>',
+    pearls: [7, 11, 15, 19, 23, 27, 31, 35, 39, 43].map(function (x) { return '<circle class="trim" cx="' + x + '" cy="34" r="1.8"/>'; }).join("")
+  };
   var sleeveName = SLEEVES[opt("sleeves")] ? opt("sleeves") : "bare";
   var SA = 48, SU = 14, sleeves = [], cuffs = [];
   for (var sd = -1; sd <= 1; sd += 2) {
@@ -691,6 +698,66 @@
   var lining = new THREE.Mesh(skirtGeo); lining.scale.set(0.97, 1, 0.97); lining.frustumCulled = false; lining.renderOrder = 1; scene.add(lining); // under sheer cloth
   var hem = new THREE.Mesh(hemGeo); hem.castShadow = true; hem.frustumCulled = false; scene.add(hem);
   var SKIRT_SET = { scale: 1, short: 0, flare: 1, folds: 1, seed: 0, ruffle: false };
+
+  // ---------- hem edge ----------
+  // What finishes the bottom of the skirt, the same choices as the neck: the gathered ruffle above, a
+  // deep band of scalloped lace laid over the hem, or a row of pearls sewn just above it. The hem never
+  // keeps still, so the lace and pearls are laid out again every frame from the skirt's last few rows.
+  var HEMS = { ruffle: { label: "Ruffle" }, lace: { label: "Lace" }, pearls: { label: "Pearls" } };
+  var hemName = HEMS[opt("hem")] ? opt("hem") : "ruffle";
+  var HC = CS * 4, HR = 6, hemLaceGeo = grid(HC, HR); // finely cut round, so the scallops come out round
+  (function () { // the lace pattern is drawn for the whole skirt; at the hem it needs to be finer to read as lace
+    var uv = hemLaceGeo.attributes.uv.array;
+    for (var k = 0; k < uv.length; k += 2) { uv[k] *= 60 / 26; uv[k + 1] *= 1.8 / 10; }
+  })();
+  var hemLace = new THREE.Mesh(hemLaceGeo); hemLace.castShadow = true; hemLace.frustumCulled = false; hemLace.renderOrder = 2; scene.add(hemLace);
+  var HEM_PEARL = 0.0065, MAXHP = 600; // a touch bigger than the neck pearls, since they're further from the eye
+  var hemPearls = new THREE.InstancedMesh(new THREE.SphereGeometry(HEM_PEARL, 12, 8), pearls.material, MAXHP);
+  hemPearls.castShadow = true; hemPearls.frustumCulled = false; scene.add(hemPearls);
+  // A point on the skirt between its grid points: cf columns round, rf rows down. Past the last row it
+  // carries on the way the cloth was heading, which is how the lace hangs a little below the hem.
+  function onSkirt(cf, rf, out) {
+    var sp = skirtGeo.attributes.position.array;
+    var i = Math.min(CS - 1, Math.floor(cf)), u = cf - i, j = Math.min(RS - 2, Math.floor(rf)), v = rf - j;
+    var a = (j * (CS + 1) + i) * 3, c = a + (CS + 1) * 3; // the corner above-left, and the one below it
+    function mix(k) { return (sp[a + k] * (1 - u) + sp[a + 3 + k] * u) * (1 - v) + (sp[c + k] * (1 - u) + sp[c + 3 + k] * u) * v; }
+    return out.set(mix(0), mix(1), mix(2));
+  }
+  function standOut(v, by) { var r = Math.hypot(v.x, v.z) || 1; v.x += v.x / r * by; v.z += v.z / r * by; return v; } // nudge a point out from the middle
+  var HP = new THREE.Vector3(), HQ = new THREE.Vector3(), HM = new THREE.Matrix4();
+  function hemTrim() {
+    if (hemName === "lace") {
+      // The lace starts about 9 cm up the skirt and comes down to the hem in shallow scallops. (Hanging
+      // past the hem looked ragged: you saw the dark floor through the holes.)
+      var p = hemLaceGeo.attributes.position.array;
+      for (var c = 0; c <= HC; c++) {
+        var scallop = 0.82 + 0.18 * Math.sqrt(Math.abs(Math.sin(2 * Math.PI * c / HC * 38)));
+        for (var k = 0; k < HR; k++) {
+          var tk = k / (HR - 1);
+          standOut(onSkirt(c * CS / HC, RS - 4.6 + 3.6 * tk * scallop, HP), 0.006 + 0.003 * tk);
+          HP.y = Math.max(0.004, HP.y); HP.toArray(p, (k * (HC + 1) + c) * 3);
+        }
+      }
+      finish(hemLaceGeo);
+    } else if (hemName === "pearls") {
+      // Pearls are threaded evenly along a line just above the hem, however wide it has flared.
+      var n = 0, gone = 0; onSkirt(0, RS - 1.3, HQ);
+      for (var c2 = 1; c2 <= HC && n < MAXHP; c2++) {
+        onSkirt(c2 * CS / HC, RS - 1.3, HP); gone += HP.distanceTo(HQ); HQ.copy(HP);
+        if (gone >= HEM_PEARL * 2.15) {
+          gone = 0; standOut(HP, HEM_PEARL * 0.8);
+          HM.makeTranslation(HP.x, Math.max(HEM_PEARL, HP.y), HP.z); hemPearls.setMatrixAt(n++, HM);
+        }
+      }
+      hemPearls.count = n; hemPearls.instanceMatrix.needsUpdate = true;
+    }
+  }
+  function showHem() {
+    hem.visible = hemName === "ruffle";
+    hemLace.visible = hemName === "lace";
+    hemPearls.visible = hemName === "pearls";
+  }
+  showHem();
   // Under the skirt, a petticoat of ruffled net in the trim color, so when the hem lifts in a twirl you
   // see froth underneath instead of the stand. It copies the skirt point for point, pulled in towards
   // the middle, so it can never poke out through the skirt; it just doesn't fly up as far, so it shows
@@ -751,6 +818,8 @@
     cuffs.forEach(function (m) { if (m) m.material = sash.material; }); // the sleeve edges are the same ribbon
     piping.material = sash.material; // and so is the piped neck edge
     laceEdge.material = clothMat(CLOTHS.lace, dyes.trim, 0); // the lace edging takes the trim's dye
+    // and so does the lace round the hem, kept a little denser so from a step back it reads as lace, not dots
+    hemLace.material = laceEdge.material.clone(); hemLace.material.alphaTest = 0.35;
     layers.forEach(function (L, q) {
       L.mesh.material = clothMat(CLOTHS.chiffon, dyes.layers, 0.1 + 0.1 * q, 0.19);
       L.mesh.visible = q < LAYERS[layersName].n;
@@ -831,6 +900,12 @@
     var b = pick("edges", "piece", pieceSvg("M8 12 L42 12 L40 44 L10 44 Z").replace("</svg>", EDGE_PIECES[name] + "</svg>"), EDGES[name].label,
       function () { edgeName = name; showEdge(); pressOnly(edgeBtns, b); });
     edgeBtns.push(b); if (name === edgeName) pressOnly(edgeBtns, b);
+  });
+  var hemBtns = [];
+  Object.keys(HEMS).forEach(function (name) {
+    var b = pick("hems", "piece", pieceSvg("M14 6 L36 6 Q40 20 45 32 L5 32 Q10 20 14 6 Z").replace("</svg>", HEM_PIECES[name] + "</svg>"), HEMS[name].label,
+      function () { hemName = name; showHem(); pressOnly(hemBtns, b); });
+    hemBtns.push(b); if (name === hemName) pressOnly(hemBtns, b);
   });
   var layerBtns = [];
   Object.keys(LAYERS).forEach(function (name) {
@@ -919,7 +994,7 @@
     clearTimeout(slipTimer); slipTimer = setTimeout(function () { slipEl.classList.remove("show"); }, 3200);
   }
   function dressLink() {
-    var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "edge=" + edgeName, "skirt=" + skirtName, "layers=" + layersName,
+    var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "edge=" + edgeName, "hem=" + hemName, "skirt=" + skirtName, "layers=" + layersName,
       "bo=" + dyes.bodice.slice(1), "sk=" + dyes.skirt.slice(1), "ly=" + dyes.layers.slice(1), "tr=" + dyes.trim.slice(1)];
     if (backCode) bits.push("bg=" + backCode);
     return location.href.split(/[?#]/)[0] + "#" + bits.join("&"); // drop any old settings first, so only these count
@@ -1015,7 +1090,7 @@
     shape.round += (aim.round - shape.round) * (1 - Math.exp(-dt * 4));
     var w = CLOTHS[clothName].weight, k = 70 / (0.4 + w), damp = 4 + 6 * w, lift = 1 / (26 + 22 * w);
     skirtBands.step(dt, theta, omega, k, damp, lift);
-    drape(skirtGeo, skirtBands, SKIRT_SET, clock); hemRuffle(clock);
+    drape(skirtGeo, skirtBands, SKIRT_SET, clock); hemRuffle(clock); hemTrim();
     underskirt(clock);
     contact.scale.setScalar(shape.r[RS - 1] * 2.6 + skirtBands.flare * 0.6);
     for (var q = 0; q < layers.length; q++) {
