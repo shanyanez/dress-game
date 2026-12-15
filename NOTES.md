@@ -352,13 +352,23 @@ This file keeps track of what has been done on the dress game and what comes nex
   and on an A-line on a phone-sized screen, pearls mid-twirl; and clicked through all three in a test
   browser, twirled and saved (the link carried hem=pearls), no errors. Only in v2/, not live.
 
+- 2026-12-15: v2's sleeve edges now match the neck edge, the way a real gown repeats its trim. With Ruffle, each
+  sleeve ends in a small gathered ruffle that rolls out and down off the cuff; with Lace, a narrow band of the
+  same scalloped lace hangs about 3 cm below it (scallops about 2 cm wide, as at the neck); with Pearls, a row of
+  pearls runs round the cuff just above the edge. They follow the sleeve's own folds, take the trim's dye, and
+  show only when there are sleeves. No new control: the "Neck edge" row is now called "Neck & cuffs", so one tap
+  does both, and the saved link already carries it. Checked in test renders: lace on puff sleeves, pearls on
+  plum velvet bell sleeves, ruffles on off-shoulder sleeves with a straight neck (close-ups of each), and in a
+  test browser on a phone-sized screen: clicked through every sleeve and edge and dyed the trim champagne, no
+  errors. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
 1. (Save-as-link and take-a-picture are done.)
 2. (Sleeves done 2026-12-09.) Maybe later: let sleeves sway a little when the dress twirls; long sleeves.
-3. (Neck edge done 2026-12-11, hem edge 2026-12-13: ruffle, lace, pearls.) Still to do: the same trims
-   on the sleeve edges, and tiered ruffles down the skirt. Maybe a lace hem that's a little more see-through
+3. (Neck edge done 2026-12-11, hem edge 2026-12-13, sleeve edges 2026-12-15: ruffle, lace, pearls.) Still
+   to do: tiered ruffles down the skirt. Maybe a lace hem that's a little more see-through
    close up (it reads as almost solid ivory from the usual distance).
 4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.

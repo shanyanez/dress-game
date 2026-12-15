@@ -168,7 +168,7 @@
     <div class="group"><h2>Skirt</h2><div class="row" id="skirts"></div></div>
     <div class="group"><h2>Neckline</h2><div class="row" id="necks"></div></div>
     <div class="group"><h2>Sleeves</h2><div class="row" id="sleeves"></div></div>
-    <div class="group"><h2>Neck edge</h2><div class="row" id="edges"></div></div>
+    <div class="group"><h2>Neck &amp; cuffs</h2><div class="row" id="edges"></div></div>
     <div class="group"><h2>Hem edge</h2><div class="row" id="hems"></div></div>
     <div class="group"><h2>Sheer layers</h2><div class="row" id="layers"></div></div>
   </div>
@@ -552,11 +552,24 @@
   };
   var sleeveName = SLEEVES[opt("sleeves")] ? opt("sleeves") : "bare";
   var SA = 48, SU = 14, sleeves = [], cuffs = [];
+  // The sleeve edges are finished to match the neck edge, the way a real gown repeats its trim: a little
+  // gathered ruffle, a narrow band of the same scalloped lace, or a row of pearls round each cuff.
+  var CF = SA * 2, sleeveFrills = [], sleeveLaces = [];
+  var sleevePearls = new THREE.InstancedMesh(pearls.geometry, pearls.material, 300);
+  sleevePearls.castShadow = true; dress.add(sleevePearls);
   for (var sd = -1; sd <= 1; sd += 2) {
     var sm = new THREE.Mesh(grid(SA, SU)); sm.castShadow = true; sm.userData.side = sd; dress.add(sm); sleeves.push(sm);
+    var sf = new THREE.Mesh(grid(CF, 4)); sf.castShadow = true; dress.add(sf); sleeveFrills.push(sf);
+    var sl = new THREE.Mesh(grid(CF, LR)); sl.castShadow = true; dress.add(sl); sleeveLaces.push(sl);
+  }
+  function showSleeveEdge() {
+    var on = !!SLEEVES[sleeveName].r;
+    sleeveFrills.forEach(function (m) { m.visible = on && edgeName === "ruffle"; });
+    sleeveLaces.forEach(function (m) { m.visible = on && edgeName === "lace"; });
+    sleevePearls.visible = on && edgeName === "pearls";
   }
   function cutSleeves() {
-    var S = SLEEVES[sleeveName];
+    var S = SLEEVES[sleeveName], nPearls = 0, PM = new THREE.Matrix4();
     sleeves.forEach(function (m, n) {
       m.visible = !!S.r; if (cuffs[n]) { dress.remove(cuffs[n]); cuffs[n].geometry.dispose(); cuffs[n] = null; }
       if (!S.r) return;
@@ -580,7 +593,44 @@
       // a narrow band of the trim finishes the edge of the sleeve
       var cuff = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hem, true), 96, 0.004, 8, true), sash.material);
       cuff.castShadow = true; dress.add(cuff); cuffs[n] = cuff;
+
+      // A point round the sleeve's edge (v is the angle round the arm), "along" further down the arm and
+      // "extra" further out than the cloth. It follows the same folds, so the trim sits on the sleeve.
+      function edgeAt(v, along, extra, out) {
+        var fold = Math.sin(v * 12 + 0.7 * Math.sin(v * 4)), r = S.r(1) + (S.gather + (S.wave || 0)) * fold + extra;
+        return out.set(side * S.top[0], W + S.top[1], 0).addScaledVector(d, S.len + along)
+          .addScaledVector(e1, r * Math.cos(v)).addScaledVector(e2, r * Math.sin(v));
+      }
+      var fp = sleeveFrills[n].geometry.attributes.position.array, lg = sleeveLaces[n].geometry, lp = lg.attributes.position.array;
+      var round = 2 * Math.PI * S.r(1), bumps = Math.max(4, Math.round(Math.PI * S.r(1) / 0.02)); // scallops about 2 cm wide
+      for (var c = 0; c <= CF; c++) {
+        var v = 2 * Math.PI * c / CF, gath = Math.sin(v * 24 + 1.3 * Math.sin(v * 5));
+        // the ruffle rolls out and down off the edge, like a small copy of the one at the neck
+        for (var k = 0; k < 4; k++) {
+          var tk = k / 3;
+          edgeAt(v, 0.003 + 0.016 * tk, 0.002 + 0.013 * tk + 0.004 * tk * gath, P).toArray(fp, (k * (CF + 1) + c) * 3);
+        }
+        // the lace hangs about 3 cm below the edge and flares out a touch, with a scalloped bottom
+        var scallop = 0.66 + 0.34 * Math.sqrt(Math.abs(Math.sin(v * bumps)));
+        for (var k2 = 0; k2 < LR; k2++) {
+          var tl = k2 / (LR - 1);
+          edgeAt(v, -0.002 + 0.03 * tl * scallop, 0.003 + 0.005 * tl, P).toArray(lp, (k2 * (CF + 1) + c) * 3);
+        }
+      }
+      // the lace pattern is drawn for the skirt, so size it to match the neck lace on this short band
+      var luv = lg.attributes.uv.array;
+      for (var q = 0; q < luv.length; q += 2) { luv[q] = (q / 2 % (CF + 1)) / CF * round / 0.11 / 26; luv[q + 1] = Math.floor(q / 2 / (CF + 1)) / (LR - 1) * 0.375 / 10; }
+      lg.attributes.uv.needsUpdate = true;
+      finish(sleeveFrills[n].geometry); finish(lg);
+      // pearls are threaded evenly round the cuff, just above the edge, as at the neck
+      var gone = 0; edgeAt(0, -0.004, PEARL * 0.9, Q);
+      for (var c2 = 1; c2 <= CF && nPearls < 300; c2++) {
+        edgeAt(2 * Math.PI * c2 / CF, -0.004, PEARL * 0.9, P); gone += P.distanceTo(Q); Q.copy(P);
+        if (gone >= PEARL * 2.15) { gone = 0; PM.makeTranslation(P.x, P.y, P.z); sleevePearls.setMatrixAt(nPearls++, PM); }
+      }
     });
+    sleevePearls.count = nPearls; sleevePearls.instanceMatrix.needsUpdate = true;
+    showSleeveEdge();
   }
 
   // ---------- skirt shapes ----------
@@ -818,6 +868,8 @@
     cuffs.forEach(function (m) { if (m) m.material = sash.material; }); // the sleeve edges are the same ribbon
     piping.material = sash.material; // and so is the piped neck edge
     laceEdge.material = clothMat(CLOTHS.lace, dyes.trim, 0); // the lace edging takes the trim's dye
+    sleeveFrills.forEach(function (m) { m.material = trim; }); // and the sleeve edges match the neck
+    sleeveLaces.forEach(function (m) { m.material = laceEdge.material; });
     // and so does the lace round the hem, kept a little denser so from a step back it reads as lace, not dots
     hemLace.material = laceEdge.material.clone(); hemLace.material.alphaTest = 0.35;
     layers.forEach(function (L, q) {
@@ -898,7 +950,7 @@
   var edgeBtns = [];
   Object.keys(EDGES).forEach(function (name) {
     var b = pick("edges", "piece", pieceSvg("M8 12 L42 12 L40 44 L10 44 Z").replace("</svg>", EDGE_PIECES[name] + "</svg>"), EDGES[name].label,
-      function () { edgeName = name; showEdge(); pressOnly(edgeBtns, b); });
+      function () { edgeName = name; showEdge(); showSleeveEdge(); pressOnly(edgeBtns, b); });
     edgeBtns.push(b); if (name === edgeName) pressOnly(edgeBtns, b);
   });
   var hemBtns = [];
