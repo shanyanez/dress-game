@@ -362,11 +362,20 @@ This file keeps track of what has been done on the dress game and what comes nex
   test browser on a phone-sized screen: clicked through every sleeve and edge and dyed the trim champagne, no
   errors. Only in v2/, not live.
 
+- 2026-12-17: v2's sleeves now move when the dress twirls. Each sleeve, with its edge trim, hangs from a hinge at
+  the top of the arm: as the dress speeds up the sleeves flare out sideways and trail back a little in the air, and
+  when the twirl stops they swing on past and settle back. Light cloths (chiffon, silk) swing further and float
+  back slowly; velvet and sequins hardly move. They never swing in towards the bodice, and at rest they sit exactly
+  where they did before. No new control; it happens on its own with Twirl or when spinning by hand. Checked in
+  test renders: puff sleeves in silk at rest (same as before, pixel for pixel) and at six moments of a twirl,
+  chiffon bell sleeves with lace cuffs and off-shoulder sleeves with pearls mid-twirl (still attached at the
+  shoulder, nothing pokes through), no errors. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
 1. (Save-as-link and take-a-picture are done.)
-2. (Sleeves done 2026-12-09.) Maybe later: let sleeves sway a little when the dress twirls; long sleeves.
+2. (Sleeves done 2026-12-09; they swing in a twirl since 2026-12-17.) Maybe later: long sleeves.
 3. (Neck edge done 2026-12-11, hem edge 2026-12-13, sleeve edges 2026-12-15: ruffle, lace, pearls.) Still
    to do: tiered ruffles down the skirt. Maybe a lace hem that's a little more see-through
    close up (it reads as almost solid ivory from the usual distance).

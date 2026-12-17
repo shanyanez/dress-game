@@ -554,24 +554,27 @@
   var SA = 48, SU = 14, sleeves = [], cuffs = [];
   // The sleeve edges are finished to match the neck edge, the way a real gown repeats its trim: a little
   // gathered ruffle, a narrow band of the same scalloped lace, or a row of pearls round each cuff.
-  var CF = SA * 2, sleeveFrills = [], sleeveLaces = [];
-  var sleevePearls = new THREE.InstancedMesh(pearls.geometry, pearls.material, 300);
-  sleevePearls.castShadow = true; dress.add(sleevePearls);
+  var CF = SA * 2, sleeveFrills = [], sleeveLaces = [], sleevePearls = [];
+  // Each sleeve and its trim hang together from a hinge at the shoulder ("arms"), so the whole sleeve
+  // can swing a little when the dress twirls (see swingSleeves below).
+  var arms = [];
   for (var sd = -1; sd <= 1; sd += 2) {
-    var sm = new THREE.Mesh(grid(SA, SU)); sm.castShadow = true; sm.userData.side = sd; dress.add(sm); sleeves.push(sm);
-    var sf = new THREE.Mesh(grid(CF, 4)); sf.castShadow = true; dress.add(sf); sleeveFrills.push(sf);
-    var sl = new THREE.Mesh(grid(CF, LR)); sl.castShadow = true; dress.add(sl); sleeveLaces.push(sl);
+    var arm = new THREE.Group(); dress.add(arm); arms.push(arm);
+    var sm = new THREE.Mesh(grid(SA, SU)); sm.castShadow = true; sm.userData.side = sd; arm.add(sm); sleeves.push(sm);
+    var sf = new THREE.Mesh(grid(CF, 4)); sf.castShadow = true; arm.add(sf); sleeveFrills.push(sf);
+    var sl = new THREE.Mesh(grid(CF, LR)); sl.castShadow = true; arm.add(sl); sleeveLaces.push(sl);
+    var sp = new THREE.InstancedMesh(pearls.geometry, pearls.material, 150); sp.castShadow = true; arm.add(sp); sleevePearls.push(sp);
   }
   function showSleeveEdge() {
     var on = !!SLEEVES[sleeveName].r;
     sleeveFrills.forEach(function (m) { m.visible = on && edgeName === "ruffle"; });
     sleeveLaces.forEach(function (m) { m.visible = on && edgeName === "lace"; });
-    sleevePearls.visible = on && edgeName === "pearls";
+    sleevePearls.forEach(function (m) { m.visible = on && edgeName === "pearls"; });
   }
   function cutSleeves() {
-    var S = SLEEVES[sleeveName], nPearls = 0, PM = new THREE.Matrix4();
+    var S = SLEEVES[sleeveName], PM = new THREE.Matrix4();
     sleeves.forEach(function (m, n) {
-      m.visible = !!S.r; if (cuffs[n]) { dress.remove(cuffs[n]); cuffs[n].geometry.dispose(); cuffs[n] = null; }
+      m.visible = !!S.r; if (cuffs[n]) { arms[n].remove(cuffs[n]); cuffs[n].geometry.dispose(); cuffs[n] = null; }
       if (!S.r) return;
       // Down the arm (d) and two directions across it (e1 out to the side, e2 to the front).
       var side = m.userData.side, d = new THREE.Vector3(side * Math.sin(S.tilt), -Math.cos(S.tilt), 0);
@@ -592,7 +595,7 @@
       m.geometry.attributes.color.needsUpdate = true; finish(m.geometry);
       // a narrow band of the trim finishes the edge of the sleeve
       var cuff = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hem, true), 96, 0.004, 8, true), sash.material);
-      cuff.castShadow = true; dress.add(cuff); cuffs[n] = cuff;
+      cuff.castShadow = true; arms[n].add(cuff); cuffs[n] = cuff;
 
       // A point round the sleeve's edge (v is the angle round the arm), "along" further down the arm and
       // "extra" further out than the cloth. It follows the same folds, so the trim sits on the sleeve.
@@ -623,14 +626,34 @@
       lg.attributes.uv.needsUpdate = true;
       finish(sleeveFrills[n].geometry); finish(lg);
       // pearls are threaded evenly round the cuff, just above the edge, as at the neck
-      var gone = 0; edgeAt(0, -0.004, PEARL * 0.9, Q);
-      for (var c2 = 1; c2 <= CF && nPearls < 300; c2++) {
+      var gone = 0, nPearls = 0, row = sleevePearls[n]; edgeAt(0, -0.004, PEARL * 0.9, Q);
+      for (var c2 = 1; c2 <= CF && nPearls < 150; c2++) {
         edgeAt(2 * Math.PI * c2 / CF, -0.004, PEARL * 0.9, P); gone += P.distanceTo(Q); Q.copy(P);
-        if (gone >= PEARL * 2.15) { gone = 0; PM.makeTranslation(P.x, P.y, P.z); sleevePearls.setMatrixAt(nPearls++, PM); }
+        if (gone >= PEARL * 2.15) { gone = 0; PM.makeTranslation(P.x, P.y, P.z); row.setMatrixAt(nPearls++, PM); }
       }
+      row.count = nPearls; row.instanceMatrix.needsUpdate = true;
+      // Everything above was worked out where it sits on the dress; move the hinge to the top of the
+      // arm and shift the pieces back by the same amount, so they stay put but turn about the shoulder.
+      arms[n].position.set(side * S.top[0], W + S.top[1], 0);
+      arms[n].children.forEach(function (piece) { piece.position.copy(arms[n].position).negate(); });
     });
-    sleevePearls.count = nPearls; sleevePearls.instanceMatrix.needsUpdate = true;
     showSleeveEdge();
+  }
+
+  // When the dress twirls, the sleeves flare out a little with the speed and trail behind in the air,
+  // and when it stops they swing on past and settle back. Each is a soft spring towards where the
+  // spin would push it: light cloth swings further and slower, heavy cloth hardly moves.
+  var flareOut = 0, flareV = 0, trail = 0, trailV = 0;
+  function swingSleeves(dt) {
+    var w = CLOTHS[clothName].weight, k = 30 + 30 * w, damp = 3 + 4 * w, give = 1.3 - 0.6 * w;
+    var wantOut = Math.min(0.2, 0.01 * omega * omega * give), wantTrail = Math.max(-0.18, Math.min(0.18, 0.04 * omega * give));
+    flareV += (k * (wantOut - flareOut) - damp * flareV) * dt; flareOut += flareV * dt;
+    trailV += (k * (wantTrail - trail) - damp * trailV) * dt; trail += trailV * dt;
+    arms.forEach(function (arm, n) {
+      var side = n === 0 ? -1 : 1;
+      arm.rotation.z = side * Math.max(0, flareOut); // swing out sideways from the shoulder (never in, into the bodice)
+      arm.rotation.x = -side * trail; // and back, against the way the dress is turning
+    });
   }
 
   // ---------- skirt shapes ----------
@@ -1133,7 +1156,7 @@
   if (opt("spin") === "1") { twirlT = 0; }
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
-    turnForm(dt);
+    turnForm(dt); swingSleeves(dt);
     dress.rotation.y = theta;
     for (var j = 0; j < RS; j++) { // ease the outline towards the chosen skirt, so a change is gentle
       shape.r[j] += (aim.r[j] - shape.r[j]) * (1 - Math.exp(-dt * 4));
