@@ -169,6 +169,7 @@
     <div class="group"><h2>Neckline</h2><div class="row" id="necks"></div></div>
     <div class="group"><h2>Sleeves</h2><div class="row" id="sleeves"></div></div>
     <div class="group"><h2>Neck &amp; cuffs</h2><div class="row" id="edges"></div></div>
+    <div class="group"><h2>Tiers</h2><div class="row" id="tiers"></div></div>
     <div class="group"><h2>Hem edge</h2><div class="row" id="hems"></div></div>
     <div class="group"><h2>Sheer layers</h2><div class="row" id="layers"></div></div>
   </div>
@@ -851,6 +852,42 @@
     finish(pettiGeo);
   }
 
+  // ---------- tiers ----------
+  // Tiered ruffles down the skirt, like a flounced gown: each tier is a deep gathered flounce of the
+  // skirt's own cloth, sewn on round the skirt at one height and hanging down to where the next one
+  // starts. Like the hem lace, they're laid out every frame from the skirt itself, so they swing with it.
+  var TIERS = { none: { label: "None", at: [] }, two: { label: "Two", at: [0.4, 0.65], len: 0.25 }, three: { label: "Three", at: [0.28, 0.48, 0.68], len: 0.2 } };
+  var tierName = TIERS[opt("tiers")] ? opt("tiers") : "none";
+  var TC = CS * 2, TR = 6, tiers = [];
+  for (var tq = 0; tq < 3; tq++) {
+    var tm = new THREE.Mesh(grid(TC, TR)); tm.castShadow = true; tm.frustumCulled = false; tm.renderOrder = 2; scene.add(tm); tiers.push(tm);
+  }
+  function showTiers() { tiers.forEach(function (m, n) { m.visible = n < TIERS[tierName].at.length; }); }
+  showTiers();
+  function layTiers(time) {
+    var T = TIERS[tierName];
+    T.at.forEach(function (start, n) {
+      var g = tiers[n].geometry, p = g.attributes.position.array, col = g.attributes.color.array;
+      for (var c = 0; c <= TC; c++) {
+        var a = 2 * Math.PI * c / TC, gath = Math.sin(a * 60 + 1.4 * Math.sin(a * 7 + n) + n * 1.3 + 0.4 * Math.sin(time * 0.7 + a * 3));
+        for (var k = 0; k < TR; k++) {
+          var tk = k / (TR - 1), o = (k * (TC + 1) + c) * 3;
+          // tight at the stitching, fanning out into soft gathers towards its bottom edge
+          // (the bottom edge dips a little at each gather, so it waves instead of running dead straight)
+          onSkirt(c * CS / TC, (start + T.len * tk) * (RS - 1) + tk * tk * 0.2 * gath, HP);
+          standOut(HP, 0.006 + Math.pow(tk, 1.4) * (0.014 + 0.011 * gath));
+          HP.y = Math.max(0.006, HP.y); HP.toArray(p, o);
+          // the hollows of the gathers in shadow, and a little shadow right under the stitched top
+          col[o] = col[o + 1] = col[o + 2] = (k === 0 ? 0.72 : 0.94 + 0.16 * gath * Math.min(1, tk * 2));
+        }
+      }
+      g.attributes.color.needsUpdate = true; finish(g);
+    });
+  }
+  (function () { // the cloth's pattern (lace holes, weave) should be the same size as on the skirt
+    tiers.forEach(function (m) { var uv = m.geometry.attributes.uv.array; for (var k = 1; k < uv.length; k += 2) uv[k] *= 0.22; });
+  })();
+
   // ---------- sheer layers over the skirt ----------
   // Each layer is a whole skirt of sheer cloth: a little bigger, a little shorter (so you see hem after
   // hem), paler further out, with its own folds and a ruffled hem. Its springs are softer than the
@@ -880,6 +917,7 @@
     var cloth = CLOTHS[clothName], sheer = cloth.sheer !== undefined;
     skirt.material = clothMat(cloth, dyes.skirt, 0, sheer ? cloth.sheer : undefined);
     lining.visible = sheer || cloth.lace;
+    tiers.forEach(function (m) { m.material = skirt.material; }); // the tiers are cut from the skirt's cloth
     petti.material = clothMat(CLOTHS.tulle, dyes.trim, 0.15);
     lining.material = clothMat(CLOTHS.satin, dyes.skirt, 0.1); // a plain satin lining in the same dye
     bodice.material = clothMat(sheer ? CLOTHS.satin : cloth, dyes.bodice, 0);
@@ -976,6 +1014,15 @@
       function () { edgeName = name; showEdge(); showSleeveEdge(); pressOnly(edgeBtns, b); });
     edgeBtns.push(b); if (name === edgeName) pressOnly(edgeBtns, b);
   });
+  var tierBtns = [];
+  Object.keys(TIERS).forEach(function (name) { // a skirt panel with a scalloped line for each tier's bottom edge
+    var lines = TIERS[name].at.map(function (s) {
+      var y = 3 + 38 * (s + TIERS[name].len), x = 19 - 12 * (y - 3) / 40 + 1; // just inside the panel's slanted side
+      return '<path class="sew" d="M' + x.toFixed(1) + " " + y.toFixed(1) + new Array(5).join(" q" + ((50 - 2 * x) / 8).toFixed(2) + " 3.5 " + ((50 - 2 * x) / 4).toFixed(2) + ' 0') + '"/>';
+    }).join("");
+    var b = pick("tiers", "piece", pieceSvg(SKIRT_PIECES.aline).replace("</svg>", lines + "</svg>"), TIERS[name].label, function () { tierName = name; showTiers(); pressOnly(tierBtns, b); });
+    tierBtns.push(b); if (name === tierName) pressOnly(tierBtns, b);
+  });
   var hemBtns = [];
   Object.keys(HEMS).forEach(function (name) {
     var b = pick("hems", "piece", pieceSvg("M14 6 L36 6 Q40 20 45 32 L5 32 Q10 20 14 6 Z").replace("</svg>", HEM_PIECES[name] + "</svg>"), HEMS[name].label,
@@ -1069,7 +1116,7 @@
     clearTimeout(slipTimer); slipTimer = setTimeout(function () { slipEl.classList.remove("show"); }, 3200);
   }
   function dressLink() {
-    var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "edge=" + edgeName, "hem=" + hemName, "skirt=" + skirtName, "layers=" + layersName,
+    var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "edge=" + edgeName, "hem=" + hemName, "skirt=" + skirtName, "tiers=" + tierName, "layers=" + layersName,
       "bo=" + dyes.bodice.slice(1), "sk=" + dyes.skirt.slice(1), "ly=" + dyes.layers.slice(1), "tr=" + dyes.trim.slice(1)];
     if (backCode) bits.push("bg=" + backCode);
     return location.href.split(/[?#]/)[0] + "#" + bits.join("&"); // drop any old settings first, so only these count
@@ -1165,7 +1212,7 @@
     shape.round += (aim.round - shape.round) * (1 - Math.exp(-dt * 4));
     var w = CLOTHS[clothName].weight, k = 70 / (0.4 + w), damp = 4 + 6 * w, lift = 1 / (26 + 22 * w);
     skirtBands.step(dt, theta, omega, k, damp, lift);
-    drape(skirtGeo, skirtBands, SKIRT_SET, clock); hemRuffle(clock); hemTrim();
+    drape(skirtGeo, skirtBands, SKIRT_SET, clock); hemRuffle(clock); hemTrim(); layTiers(clock);
     underskirt(clock);
     contact.scale.setScalar(shape.r[RS - 1] * 2.6 + skirtBands.flare * 0.6);
     for (var q = 0; q < layers.length; q++) {

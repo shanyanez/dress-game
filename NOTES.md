@@ -371,14 +371,25 @@ This file keeps track of what has been done on the dress game and what comes nex
   chiffon bell sleeves with lace cuffs and off-shoulder sleeves with pearls mid-twirl (still attached at the
   shoulder, nothing pokes through), no errors. Only in v2/, not live.
 
+- 2026-12-19: v2 has tiered ruffles. A new "Tiers" row in the Shape drawer (little tissue skirt panels with a
+  scalloped stitch line for each tier): None, Two or Three. Each tier is a deep gathered flounce cut from the
+  skirt's own cloth and dye, sewn on round the skirt at one height and hanging down to where the next starts, so
+  the skirt reads as layered flounces. Tight at the stitching with a little shadow under it, fanning into soft
+  gathers at the bottom, whose edge waves gently. They're laid out from the skirt every frame, so they follow the
+  skirt shape and swing round with it in a twirl. The choice is saved in the dress link. Checked in test renders:
+  three tiers on the pink satin ball gown, green silk and plum velvet, two tiers mid-twirl in satin and chiffon
+  (the twirl itself looks the same as before), three tiers on an A-line on a phone-sized screen; and clicked
+  through all three in a test browser and saved (the link carried tiers=three), no errors. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
 1. (Save-as-link and take-a-picture are done.)
 2. (Sleeves done 2026-12-09; they swing in a twirl since 2026-12-17.) Maybe later: long sleeves.
 3. (Neck edge done 2026-12-11, hem edge 2026-12-13, sleeve edges 2026-12-15: ruffle, lace, pearls.) Still
-   to do: tiered ruffles down the skirt. Maybe a lace hem that's a little more see-through
-   close up (it reads as almost solid ivory from the usual distance).
+   to do: maybe a lace hem that's a little more see-through close up (it reads as almost solid ivory from
+   the usual distance). (Tiers done 2026-12-19.) Tiers could later get their own trim (a ribbon or lace
+   edge on each) or alternate colors, and a mermaid with tiers only in its flare.
 4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 
