@@ -162,6 +162,7 @@
     <button class="drawer" role="tab" id="d-shape" aria-controls="t-shape">Shape</button>
     <button class="drawer" role="tab" id="d-cloth" aria-controls="t-cloth">Cloth</button>
     <button class="drawer" role="tab" id="d-color" aria-controls="t-color">Color</button>
+    <button class="drawer" role="tab" id="d-trims" aria-controls="t-trims">Trims</button>
     <button class="drawer" role="tab" id="d-back" aria-controls="t-back">Backdrop</button>
   </div>
   <div class="tray" role="tabpanel" id="t-shape" aria-labelledby="d-shape">
@@ -179,6 +180,20 @@
   <div class="tray" role="tabpanel" id="t-color" aria-labelledby="d-color" hidden>
     <div class="group"><h2>Dye which part</h2><div class="tags" id="parts"></div></div>
     <div class="group"><h2>Thread</h2><div class="row" id="spools"></div></div>
+  </div>
+  <div class="tray" role="tabpanel" id="t-trims" aria-labelledby="d-trims" hidden>
+    <div class="group"><h2>Sew on</h2><div class="row">
+      <button class="pick piece" id="bowPick" aria-pressed="true"><svg viewBox="0 0 50 50" aria-hidden="true">
+        <path class="tissue" d="M4 6 L46 5 L45 45 L5 44 Z"/>
+        <path class="trim" d="M24 25 L17 43 L20.5 40.5 L22.5 44 L27 26 Z M26 25 L33 43 L29.5 40.5 L27.5 44 L23 26 Z"/>
+        <path class="trim" d="M25 23 C17 12 5 12 6 21 C7 30 18 30 25 25 Z M25 23 C33 12 45 12 44 21 C43 30 32 30 25 25 Z"/>
+        <path class="sew" d="M23 23 C17 16 10 16 10 21 M27 23 C33 16 40 16 40 21"/>
+        <ellipse class="trim" cx="25" cy="24" rx="3.2" ry="3.8"/></svg><span>Bow</span></button>
+    </div></div>
+    <div class="group"><h2>Unpick</h2><div class="row">
+      <button class="tag" id="unpickLast">The last one</button>
+      <button class="tag" id="unpickAll">All of them</button>
+    </div></div>
   </div>
   <div class="tray" role="tabpanel" id="t-back" aria-labelledby="d-back" hidden>
     <div class="group"><h2>Plain</h2><div class="row" id="plains"></div></div>
@@ -901,6 +916,112 @@
     layers.push({ geo: lg, mesh: lm, bands: new Bands(6), set: { scale: 1.035 + 0.035 * q, short: 0.04 + 0.035 * q, flare: 1.1 + 0.12 * q, folds: 1.2, seed: 1.7 + q * 2.1, ruffle: true } });
   }
 
+  // ---------- bows ----------
+  // Ribbon bows you sew on yourself: open the Trims drawer and tap the bodice or the skirt. A bow is two
+  // loops, a knot and two tails with a notch cut in their ends, tied from the trim's ribbon. It remembers
+  // where on the cloth it was sewn (not where on the screen), so it rides round with the skirt in a twirl
+  // and comes back in the same place from a saved link.
+  var bowMat = new THREE.MeshPhysicalMaterial({ roughness: 0.32, sheen: 1, sheenRoughness: 0.3, specularIntensity: 0.9, envMapIntensity: 0.6, side: THREE.DoubleSide });
+  // Drawn after the sheer layers, so a bow on the skirt shows clearly instead of hiding under the chiffon.
+  bowMat.transparent = true;
+  var bowLoop = (function () {
+    // A loop starts as a little ball, flattened like folded ribbon and pinched where it goes into the
+    // knot, with a soft crease down its face where the ribbon folds over.
+    var g = new THREE.SphereGeometry(1, 24, 14), p = g.attributes.position;
+    for (var k = 0; k < p.count; k++) {
+      var x = p.getX(k), y = p.getY(k), z = p.getZ(k), pinch = 0.3 + 0.7 * (x + 1) / 2;
+      p.setXYZ(k, 0.0135 * (x + 1), 0.0095 * y * pinch, 0.0045 * z * pinch * (z > 0 ? 1 - 0.45 * Math.exp(-y * y * 10) : 1));
+    }
+    g.computeVertexNormals(); return g;
+  })();
+  var bowKnot = new THREE.SphereGeometry(0.0052, 14, 10); bowKnot.scale(1, 1.25, 0.85);
+  var bowTail = (function () { // a strip of ribbon about 3 cm long, its end cut in a V like real ribbon
+    var s = new THREE.Shape();
+    s.moveTo(-0.0038, 0); s.lineTo(0.0038, 0); s.lineTo(0.0048, -0.031); s.lineTo(0, -0.026); s.lineTo(-0.0048, -0.031);
+    return new THREE.ShapeGeometry(s);
+  })();
+  function makeBow() {
+    var b = new THREE.Group();
+    [1, -1].forEach(function (side) {
+      var loop = new THREE.Mesh(bowLoop, bowMat); loop.scale.x = side; loop.rotation.z = 0.22 * side; // the loops perk up a little
+      var tail = new THREE.Mesh(bowTail, bowMat); tail.rotation.set(0.25, 0, 0.38 * side); tail.position.set(0.0015 * side, -0.002, -0.001);
+      b.add(loop, tail);
+    });
+    b.add(new THREE.Mesh(bowKnot, bowMat));
+    b.children.forEach(function (m) { m.castShadow = true; m.renderOrder = 8; });
+    b.matrixAutoUpdate = false;
+    return b;
+  }
+  // Each bow is either on the bodice (phi round the form, dy above the waist) or on the skirt (cf columns
+  // round and rf rows down its cloth, the same as the hem trim uses). At most 30; the oldest goes first.
+  var bows = [], MAXB = 30;
+  var BX = new THREE.Vector3(), BY = new THREE.Vector3(), BZ = new THREE.Vector3(), BS = new THREE.Vector3();
+  // Stands a bow at "at", facing out along "out", the right way up (tied level, however the cloth slopes).
+  var UP = new THREE.Vector3(0, 1, 0);
+  function standBow(b, at, out, size) {
+    BZ.copy(out).normalize(); BY.copy(UP).addScaledVector(BZ, -UP.dot(BZ)).normalize(); BX.crossVectors(BY, BZ);
+    b.matrix.makeBasis(BX, BY, BZ).scale(BS.setScalar(size)).setPosition(at); b.matrixWorldNeedsUpdate = true;
+  }
+  function sewBow(where) {
+    var b = makeBow(); b.userData = where;
+    if (where.phi !== undefined) { // the bodice turns with the form, so a bow there is placed once, on the form
+      var out = where.dy < 0.025 ? 0.027 : 0.016; // right at the waist it sits on top of the sash
+      var at = onForm(where.dy, where.phi, out, new THREE.Vector3());
+      var round = onForm(where.dy, where.phi + 0.02, out, new THREE.Vector3()).sub(at);
+      var up = onForm(where.dy + 0.01, where.phi, out, new THREE.Vector3()).sub(at);
+      standBow(b, at, round.cross(up), 1.15);
+      dress.add(b);
+    } else scene.add(b); // a bow on the skirt is placed again every frame, as the skirt moves (layBows)
+    bows.push(b);
+    if (bows.length > MAXB) unpick(bows[0]);
+  }
+  function unpick(b) { b.parent.remove(b); bows.splice(bows.indexOf(b), 1); }
+  var BA = new THREE.Vector3(), BB = new THREE.Vector3(), BC = new THREE.Vector3();
+  function layBows() {
+    var tiered = TIERS[tierName].at.length > 0;
+    bows.forEach(function (b) {
+      var s = b.userData; if (s.cf === undefined) return;
+      // which way the cloth faces there, from the cloth on either side of the bow and above and below it
+      onSkirt(Math.max(0, s.cf - 0.5), s.rf, BA); onSkirt(Math.min(CS, s.cf + 0.5), s.rf, BB); BB.sub(BA);
+      onSkirt(s.cf, Math.min(RS - 1, s.rf + 0.5), BA); onSkirt(s.cf, Math.max(0, s.rf - 0.5), BC); BC.sub(BA);
+      BZ.crossVectors(BC, BB); onSkirt(s.cf, s.rf, BA);
+      if (BZ.x * BA.x + BZ.z * BA.z < 0) BZ.negate(); // make sure it faces outwards
+      standOut(BA, 0.008 + (tiered ? 0.024 : 0)); // over the tier flounces, if there are any
+      standBow(b, BA, BZ, 1.8); // bigger than on the bodice, as the skirt is so much bigger
+    });
+  }
+  // Tapping the dress: find what's under the finger, and if it's the bodice or skirt, sew a bow there.
+  var raycaster = new THREE.Raycaster(), tapAt = new THREE.Vector2();
+  function shown(m) { for (var o = m; o; o = o.parent) if (!o.visible) return false; return true; }
+  function tapDress(e) {
+    var r = canvas.getBoundingClientRect();
+    tapAt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    raycaster.setFromCamera(tapAt, camera);
+    skirtGeo.computeBoundingSphere(); bodiceGeo.computeBoundingSphere(); // they've moved since they were last measured
+    var hit = raycaster.intersectObjects([bodice, skirt].concat(sleeves.filter(shown)), false)[0];
+    if (!hit || sleeves.indexOf(hit.object) >= 0) return false; // (not on a sleeve; there's nothing to sew it to)
+    if (hit.object === skirt) sewBow({ cf: hit.uv.x * CS, rf: hit.uv.y * (RS - 1) });
+    else {
+      var local = dress.worldToLocal(hit.point.clone()), phi = Math.atan2(local.x, local.z);
+      sewBow({ phi: phi, dy: Math.max(0, Math.min(NECKS[neckName].y(phi) - 0.02, local.y - W)) }); // not poking over the neckline
+    }
+    return true;
+  }
+  // In a saved link, each bow is a letter and two whole numbers: b for the bodice, s for the skirt.
+  function bowsCode() {
+    return bows.map(function (b) {
+      var s = b.userData;
+      return s.phi !== undefined ? "b" + Math.round(s.phi * 100) + "_" + Math.round(s.dy * 1000) : "s" + Math.round(s.cf * 10) + "_" + Math.round(s.rf * 10);
+    }).join("");
+  }
+  function sewSavedBows(code) {
+    var re = /([bs])(-?\d+)_(-?\d+)/g, m;
+    while ((m = re.exec(code || ""))) {
+      if (m[1] === "b") sewBow({ phi: m[2] / 100, dy: m[3] / 1000 });
+      else sewBow({ cf: Math.min(CS, m[2] / 10), rf: Math.min(RS - 1, m[3] / 10) });
+    }
+  }
+
   // ---------- colors ----------
   var PAINTS = [
     ["Blush", "#e8a5b5"], ["Rose", "#c9637d"], ["Wine", "#7f2d3f"], ["Coral", "#e07a62"], ["Honey", "#d9a441"],
@@ -922,6 +1043,7 @@
     lining.material = clothMat(CLOTHS.satin, dyes.skirt, 0.1); // a plain satin lining in the same dye
     bodice.material = clothMat(sheer ? CLOTHS.satin : cloth, dyes.bodice, 0);
     var trim = clothMat(CLOTHS.satin, dyes.trim, 0); frill.material = hem.material = trim;
+    bowMat.color.copy(trim.color); bowMat.sheenColor.copy(trim.sheenColor); // the bows are tied from the trim ribbon too
     // sleeves are cut from the bodice's cloth; sheer cloth makes sheer sleeves over the bare form
     var sleeveMat = clothMat(cloth, dyes.bodice, 0.05, sheer ? Math.min(1, cloth.sheer + 0.2) : undefined);
     sleeves.forEach(function (m) { m.material = sleeveMat; });
@@ -956,8 +1078,9 @@
     theta += omega * dt;
   }
   document.getElementById("twirl").addEventListener("click", function () { twirlDir = omega < 0 ? -1 : 1; twirlT = 0; });
-  var lastX = 0, lastT = 0;
+  var lastX = 0, lastT = 0, downX = 0, downY = 0, downT = 0;
   canvas.addEventListener("pointerdown", function (e) {
+    downX = e.clientX; downY = e.clientY; downT = performance.now();
     dragging = true; twirlT = -1; dragSpeed = 0; lastX = e.clientX; lastT = performance.now();
     canvas.classList.add("spinning"); try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   });
@@ -969,7 +1092,13 @@
     lastX = e.clientX; lastT = now;
   });
   function letGo() { dragging = false; canvas.classList.remove("spinning"); }
-  canvas.addEventListener("pointerup", letGo); canvas.addEventListener("pointercancel", letGo);
+  canvas.addEventListener("pointerup", function (e) {
+    letGo();
+    // A quick tap that hardly moves (rather than a drag to spin) sews a bow, while the Trims drawer is open.
+    if (openName === "trims" && Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 500 && !tapDress(e))
+      slip("Tap the bodice or the skirt to sew a bow there");
+  });
+  canvas.addEventListener("pointercancel", letGo);
 
   // ---------- the sewing box ----------
   function pick(row, cls, inner, label, onClick) {
@@ -983,14 +1112,18 @@
     return '<svg viewBox="0 0 50 50" aria-hidden="true"><path class="tissue" d="' + d + '"/>' +
       '<path class="sew" d="' + (sew || d) + '" transform="translate(25 25) scale(0.8) translate(-25 -25)"/><circle class="pin" cx="25" cy="15" r="2.6"/></svg>';
   }
-  var drawers = ["shape", "cloth", "color", "back"];
+  var drawers = ["shape", "cloth", "color", "trims", "back"], openName = "";
   function openDrawer(name) {
+    openName = name;
     drawers.forEach(function (d) {
       document.getElementById("d-" + d).setAttribute("aria-selected", d === name ? "true" : "false");
       document.getElementById("t-" + d).hidden = d !== name;
     });
   }
-  drawers.forEach(function (d) { document.getElementById("d-" + d).addEventListener("click", function () { openDrawer(d); }); });
+  drawers.forEach(function (d) { document.getElementById("d-" + d).addEventListener("click", function () {
+    openDrawer(d);
+    if (d === "trims") slip("Tap the dress to sew on a bow; drag to spin it as usual");
+  }); });
   openDrawer("shape");
 
   var skirtBtns = [];
@@ -1074,6 +1207,11 @@
     spoolBtns.push(b);
   })();
 
+  document.getElementById("bowPick").addEventListener("click", function () { slip("Now tap the bodice or the skirt to sew a bow there"); });
+  document.getElementById("unpickLast").addEventListener("click", function () { if (bows.length) unpick(bows[bows.length - 1]); });
+  document.getElementById("unpickAll").addEventListener("click", function () { while (bows.length) unpick(bows[0]); });
+  sewSavedBows(opt("bows"));
+
   // ---------- backdrops ----------
   var backdrop = document.getElementById("backdrop"), backBtns = [];
   var PLAINS = [["Attic", "#5a4838"], ["Linen", "#e7dcc8"], ["Blush", "#e9c7cf"], ["Sage", "#a9b89c"], ["Dusk", "#56627a"], ["Plum", "#4a3346"], ["Charcoal", "#2e2b2b"]];
@@ -1119,6 +1257,7 @@
     var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "edge=" + edgeName, "hem=" + hemName, "skirt=" + skirtName, "tiers=" + tierName, "layers=" + layersName,
       "bo=" + dyes.bodice.slice(1), "sk=" + dyes.skirt.slice(1), "ly=" + dyes.layers.slice(1), "tr=" + dyes.trim.slice(1)];
     if (backCode) bits.push("bg=" + backCode);
+    if (bows.length) bits.push("bows=" + bowsCode());
     return location.href.split(/[?#]/)[0] + "#" + bits.join("&"); // drop any old settings first, so only these count
   }
   document.getElementById("save").addEventListener("click", function () {
@@ -1212,7 +1351,7 @@
     shape.round += (aim.round - shape.round) * (1 - Math.exp(-dt * 4));
     var w = CLOTHS[clothName].weight, k = 70 / (0.4 + w), damp = 4 + 6 * w, lift = 1 / (26 + 22 * w);
     skirtBands.step(dt, theta, omega, k, damp, lift);
-    drape(skirtGeo, skirtBands, SKIRT_SET, clock); hemRuffle(clock); hemTrim(); layTiers(clock);
+    drape(skirtGeo, skirtBands, SKIRT_SET, clock); hemRuffle(clock); hemTrim(); layTiers(clock); layBows();
     underskirt(clock);
     contact.scale.setScalar(shape.r[RS - 1] * 2.6 + skirtBands.flare * 0.6);
     for (var q = 0; q < layers.length; q++) {

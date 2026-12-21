@@ -381,6 +381,18 @@ This file keeps track of what has been done on the dress game and what comes nex
   (the twirl itself looks the same as before), three tiers on an A-line on a phone-sized screen; and clicked
   through all three in a test browser and saved (the link carried tiers=three), no errors. Only in v2/, not live.
 
+- 2026-12-21: v2 has bows you sew on yourself, the first of the decorations. A new "Trims" drawer in the sewing
+  box (between Color and Backdrop) with a little tissue card showing a pinned ribbon bow, and two tags to unpick
+  "The last one" or "All of them". While that drawer is open, a quick tap on the bodice or skirt sews a bow there
+  (dragging still spins the dress, and the drawer tells you so when it opens). Each bow is two loops with a soft
+  crease, a knot and two tails with a V cut in their ends, tied from the trim ribbon so it takes the trim's dye;
+  bows on the skirt are a bit bigger, always stand upright, sit over the tier flounces when there are tiers, and
+  show clearly over the sheer layers. A bow remembers where on the cloth it was sewn, so it rides round with the
+  skirt in a twirl, and the bows are saved in the dress link (up to 30). Checked in a test browser: tapped bows
+  onto a rose satin and a plum velvet ball gown (close-up), twirled, saved, opened the link on a phone-sized
+  screen and got the same bows back; also champagne bows on a sage silk gown with three tiers and puff sleeves,
+  and unpicked the last one; no errors. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
@@ -390,7 +402,9 @@ This file keeps track of what has been done on the dress game and what comes nex
    to do: maybe a lace hem that's a little more see-through close up (it reads as almost solid ivory from
    the usual distance). (Tiers done 2026-12-19.) Tiers could later get their own trim (a ribbon or lace
    edge on each) or alternate colors, and a mermaid with tiers only in its flare.
-4. Decorations: flower clusters, pearl strands, bows, feathers, placed by tapping.
+4. Decorations placed by tapping: bows done 2026-12-21 (Trims drawer). Next: dye bows one at a time (tap a
+   bow with a spool) as Nez asked, bow sizes, then flower clusters, pearl strands, covered buttons, feathers.
+   Small thing to tidy: a bow on the bodice can end up on the bare form if the neckline is changed to a lower one.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 
 ### Older list (for the first version)
