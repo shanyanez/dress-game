@@ -393,6 +393,16 @@ This file keeps track of what has been done on the dress game and what comes nex
   screen and got the same bows back; also champagne bows on a sage silk gown with three tiers and puff sleeves,
   and unpicked the last one; no errors. Only in v2/, not live.
 
+- 2026-12-23: v2's bows can be dyed one at a time or all together, as Nez asked on 2026-12-01. The Color drawer has
+  two new tags next to Trim: "All bows" (pick a thread and every bow takes it, and so do bows sewn on later) and
+  "One bow" (pick a thread, then tap a bow on the dress to dye just that one; the thread stays in hand, so you can
+  go on to the next). A tap close to a bow is enough, since they're small under a finger. Until you dye them, bows
+  still match the trim. The colors are saved in the dress link, and older links work as before. Checked in a test
+  browser with simulated taps: four bows on a sage satin ball gown, all dyed champagne, then two dyed wine one by
+  one; twirled, saved, and opened the link on a phone-sized screen with the same colors, no errors. On a phone
+  the bows are quite small, and wine comes out rosier on the ribbon than on the spool because of the satin's
+  glow. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
@@ -402,8 +412,8 @@ This file keeps track of what has been done on the dress game and what comes nex
    to do: maybe a lace hem that's a little more see-through close up (it reads as almost solid ivory from
    the usual distance). (Tiers done 2026-12-19.) Tiers could later get their own trim (a ribbon or lace
    edge on each) or alternate colors, and a mermaid with tiers only in its flare.
-4. Decorations placed by tapping: bows done 2026-12-21 (Trims drawer). Next: dye bows one at a time (tap a
-   bow with a spool) as Nez asked, bow sizes, then flower clusters, pearl strands, covered buttons, feathers.
+4. Decorations placed by tapping: bows done 2026-12-21 (Trims drawer), dyed one at a time or all
+   together 2026-12-23. Next: bow sizes (they look small on a phone) and a dark ribbon closer to its spool, then flower clusters, pearl strands, covered buttons, feathers.
    Small thing to tidy: a bow on the bodice can end up on the bare form if the neckline is changed to a lower one.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 

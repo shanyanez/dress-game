@@ -941,16 +941,22 @@
     return new THREE.ShapeGeometry(s);
   })();
   function makeBow() {
-    var b = new THREE.Group();
+    var b = new THREE.Group(), ribbon = bowMat.clone(); // each bow has its own ribbon, so it can be dyed on its own
     [1, -1].forEach(function (side) {
-      var loop = new THREE.Mesh(bowLoop, bowMat); loop.scale.x = side; loop.rotation.z = 0.22 * side; // the loops perk up a little
-      var tail = new THREE.Mesh(bowTail, bowMat); tail.rotation.set(0.25, 0, 0.38 * side); tail.position.set(0.0015 * side, -0.002, -0.001);
+      var loop = new THREE.Mesh(bowLoop, ribbon); loop.scale.x = side; loop.rotation.z = 0.22 * side; // the loops perk up a little
+      var tail = new THREE.Mesh(bowTail, ribbon); tail.rotation.set(0.25, 0, 0.38 * side); tail.position.set(0.0015 * side, -0.002, -0.001);
       b.add(loop, tail);
     });
-    b.add(new THREE.Mesh(bowKnot, bowMat));
+    b.add(new THREE.Mesh(bowKnot, ribbon));
     b.children.forEach(function (m) { m.castShadow = true; m.renderOrder = 8; });
     b.matrixAutoUpdate = false;
     return b;
+  }
+  // A bow dyed on its own keeps that color. Otherwise it takes the color chosen for all the bows, and if
+  // nobody has chosen one, it matches the trim.
+  function paintBow(b) {
+    var satin = clothMat(CLOTHS.satin, b.userData.dye || dyes.bows || dyes.trim, 0), ribbon = b.children[0].material;
+    ribbon.color.copy(satin.color); ribbon.sheenColor.copy(satin.sheenColor);
   }
   // Each bow is either on the bodice (phi round the form, dy above the waist) or on the skirt (cf columns
   // round and rf rows down its cloth, the same as the hem trim uses). At most 30; the oldest goes first.
@@ -963,7 +969,7 @@
     b.matrix.makeBasis(BX, BY, BZ).scale(BS.setScalar(size)).setPosition(at); b.matrixWorldNeedsUpdate = true;
   }
   function sewBow(where) {
-    var b = makeBow(); b.userData = where;
+    var b = makeBow(); b.userData = where; paintBow(b);
     if (where.phi !== undefined) { // the bodice turns with the form, so a bow there is placed once, on the form
       var out = where.dy < 0.025 ? 0.027 : 0.016; // right at the waist it sits on top of the sash
       var at = onForm(where.dy, where.phi, out, new THREE.Vector3());
@@ -975,7 +981,7 @@
     bows.push(b);
     if (bows.length > MAXB) unpick(bows[0]);
   }
-  function unpick(b) { b.parent.remove(b); bows.splice(bows.indexOf(b), 1); }
+  function unpick(b) { b.parent.remove(b); b.children[0].material.dispose(); bows.splice(bows.indexOf(b), 1); }
   var BA = new THREE.Vector3(), BB = new THREE.Vector3(), BC = new THREE.Vector3();
   function layBows() {
     var tiered = TIERS[tierName].at.length > 0;
@@ -1007,18 +1013,34 @@
     }
     return true;
   }
-  // In a saved link, each bow is a letter and two whole numbers: b for the bodice, s for the skirt.
+  // The bow nearest to a tap. Bows are small and fingers aren't, so anywhere close by counts, as long as
+  // the bow is on the side of the dress you can see.
+  function bowNear(e) {
+    var r = canvas.getBoundingClientRect(), best = null, near = 30; // 30 pixels
+    bows.forEach(function (b) {
+      BA.setFromMatrixPosition(b.matrixWorld); BZ.setFromMatrixColumn(b.matrixWorld, 2);
+      if (BZ.dot(BB.copy(camera.position).sub(BA)) <= 0) return; // facing away, round the back
+      BA.project(camera);
+      var d = Math.hypot(r.left + (BA.x + 1) / 2 * r.width - e.clientX, r.top + (1 - BA.y) / 2 * r.height - e.clientY);
+      if (d < near) { near = d; best = b; }
+    });
+    return best;
+  }
+  // In a saved link, each bow is a letter and two whole numbers: b for the bodice, s for the skirt. A bow
+  // dyed on its own has a c and its color after that.
   function bowsCode() {
     return bows.map(function (b) {
       var s = b.userData;
-      return s.phi !== undefined ? "b" + Math.round(s.phi * 100) + "_" + Math.round(s.dy * 1000) : "s" + Math.round(s.cf * 10) + "_" + Math.round(s.rf * 10);
+      return (s.phi !== undefined ? "b" + Math.round(s.phi * 100) + "_" + Math.round(s.dy * 1000) : "s" + Math.round(s.cf * 10) + "_" + Math.round(s.rf * 10)) +
+        (s.dye ? "c" + s.dye.slice(1) : "");
     }).join("");
   }
   function sewSavedBows(code) {
-    var re = /([bs])(-?\d+)_(-?\d+)/g, m;
+    var re = /([bs])(-?\d+)_(-?\d+)(?:c([0-9a-f]{6}))?/gi, m;
     while ((m = re.exec(code || ""))) {
-      if (m[1] === "b") sewBow({ phi: m[2] / 100, dy: m[3] / 1000 });
-      else sewBow({ cf: Math.min(CS, m[2] / 10), rf: Math.min(RS - 1, m[3] / 10) });
+      var own = m[4] ? "#" + m[4] : undefined;
+      if (m[1] === "b") sewBow({ phi: m[2] / 100, dy: m[3] / 1000, dye: own });
+      else sewBow({ cf: Math.min(CS, m[2] / 10), rf: Math.min(RS - 1, m[3] / 10), dye: own });
     }
   }
 
@@ -1028,9 +1050,10 @@
     ["Sage", "#8aa37b"], ["Mint", "#86c7a9"], ["Sea glass", "#5aa9b8"], ["Cornflower", "#6283cc"], ["Lilac", "#a990d2"],
     ["Plum", "#6b3f78"], ["Champagne", "#e9d6b2"], ["Pearl", "#f2ece3"], ["Ink", "#2f2e45"]
   ];
-  // A saved link carries each part's color as six hex digits (bo, sk, ly, tr); otherwise start in rose.
+  // A saved link carries each part's color as six hex digits (bo, sk, ly, tr, and bw if the
+  // bows have a color of their own); otherwise start in rose.
   function hexOpt(name, fallback) { var v = opt(name); return v && /^[0-9a-f]{6}$/i.test(v) ? "#" + v : fallback; }
-  var dyes = { bodice: hexOpt("bo", "#c9637d"), skirt: hexOpt("sk", "#c9637d"), layers: hexOpt("ly", "#c9637d"), trim: hexOpt("tr", "#f2ece3") };
+  var dyes = { bodice: hexOpt("bo", "#c9637d"), skirt: hexOpt("sk", "#c9637d"), layers: hexOpt("ly", "#c9637d"), trim: hexOpt("tr", "#f2ece3"), bows: hexOpt("bw", "") };
   var clothName = CLOTHS[opt("f")] ? opt("f") : "satin";
 
   // Puts the right materials on every part, after the cloth or a color changes.
@@ -1043,7 +1066,7 @@
     lining.material = clothMat(CLOTHS.satin, dyes.skirt, 0.1); // a plain satin lining in the same dye
     bodice.material = clothMat(sheer ? CLOTHS.satin : cloth, dyes.bodice, 0);
     var trim = clothMat(CLOTHS.satin, dyes.trim, 0); frill.material = hem.material = trim;
-    bowMat.color.copy(trim.color); bowMat.sheenColor.copy(trim.sheenColor); // the bows are tied from the trim ribbon too
+    bows.forEach(paintBow); // the bows are tied from the trim ribbon too, unless they've been dyed
     // sleeves are cut from the bodice's cloth; sheer cloth makes sheer sleeves over the bare form
     var sleeveMat = clothMat(cloth, dyes.bodice, 0.05, sheer ? Math.min(1, cloth.sheer + 0.2) : undefined);
     sleeves.forEach(function (m) { m.material = sleeveMat; });
@@ -1097,6 +1120,8 @@
     // A quick tap that hardly moves (rather than a drag to spin) sews a bow, while the Trims drawer is open.
     if (openName === "trims" && Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 500 && !tapDress(e))
       slip("Tap the bodice or the skirt to sew a bow there");
+    // With the Color drawer open and "One bow" chosen, a tap dyes just the bow under your finger.
+    if (openName === "color" && part === "one" && Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 500) dyeOneBow(e);
   });
   canvas.addEventListener("pointercancel", letGo);
 
@@ -1183,17 +1208,31 @@
     return "polygon(" + pts.join(",") + ")";
   }
   // Colors: first choose which part the thread is for, then pick a spool.
-  var PARTS = { all: "Whole dress", bodice: "Bodice", skirt: "Skirt", layers: "Layers", trim: "Trim" }, part = "all", partBtns = [];
+  var PARTS = { all: "Whole dress", bodice: "Bodice", skirt: "Skirt", layers: "Layers", trim: "Trim", bows: "All bows", one: "One bow" }, part = "all", partBtns = [];
   Object.keys(PARTS).forEach(function (k) {
     var b = document.createElement("button"); b.className = "tag"; b.textContent = PARTS[k];
-    b.addEventListener("click", function () { part = k; pressOnly(partBtns, b); });
+    b.addEventListener("click", function () {
+      part = k; pressOnly(partBtns, b);
+      if ((k === "bows" || k === "one") && !bows.length) slip("No bows yet: sew some on from the Trims drawer");
+      else if (k === "one") slip(thread ? "Tap a bow to dye it, or pick another thread first" : "Pick a thread, then tap a bow to dye it");
+    });
     document.getElementById("parts").appendChild(b); partBtns.push(b); if (k === part) pressOnly(partBtns, b);
   });
+  var thread = ""; // the last thread picked, kept in hand for dyeing bows one at a time
   function dye(hex) {
+    thread = hex;
+    if (part === "one") { slip(bows.length ? "Now tap a bow to dye it" : "No bows yet: sew some on from the Trims drawer"); return; }
+    if (part === "bows") bows.forEach(function (b) { b.userData.dye = undefined; }); // all of them, even ones dyed on their own
     if (part === "all") { dyes.bodice = dyes.skirt = dyes.layers = hex; }
     else if (part === "skirt") { dyes.skirt = dyes.layers = hex; } // the sheer layers go with the skirt, unless you dye them on their own after
     else dyes[part] = hex;
     dressUp();
+  }
+  function dyeOneBow(e) {
+    var b = bowNear(e);
+    if (!thread) slip("Pick a thread first, then tap a bow");
+    else if (!b) slip(bows.length ? "Tap right on a bow to dye it" : "No bows yet: sew some on from the Trims drawer");
+    else { b.userData.dye = thread; paintBow(b); }
   }
   var spoolBtns = [];
   PAINTS.forEach(function (pt) {
@@ -1256,6 +1295,7 @@
   function dressLink() {
     var bits = ["f=" + clothName, "neck=" + neckName, "sleeves=" + sleeveName, "edge=" + edgeName, "hem=" + hemName, "skirt=" + skirtName, "tiers=" + tierName, "layers=" + layersName,
       "bo=" + dyes.bodice.slice(1), "sk=" + dyes.skirt.slice(1), "ly=" + dyes.layers.slice(1), "tr=" + dyes.trim.slice(1)];
+    if (dyes.bows) bits.push("bw=" + dyes.bows.slice(1));
     if (backCode) bits.push("bg=" + backCode);
     if (bows.length) bits.push("bows=" + bowsCode());
     return location.href.split(/[?#]/)[0] + "#" + bits.join("&"); // drop any old settings first, so only these count
