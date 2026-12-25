@@ -403,6 +403,15 @@ This file keeps track of what has been done on the dress game and what comes nex
   the bows are quite small, and wine comes out rosier on the ribbon than on the spool because of the satin's
   glow. Only in v2/, not live.
 
+- 2026-12-25: v2's bows come in three sizes. The Trims drawer now shows three tissue cards, Small, Medium (the
+  same bow as before) and Grand; pick one, then tap the dress. The grand bow is nearly twice as wide, with long
+  tails that wave a little as they fall, and it rests on top of the folds so they don't swallow its loops. Sizes
+  are saved in the dress link, and older links open as before. It took three tries: at first a long tail sank into
+  the skirt, then the tails looked stiff. Checked in test renders (satin, velvet with lots of layers, a silk A-line
+  with three tiers, a chiffon mermaid, mid-twirl) and with simulated taps in a test browser: sewed all three sizes,
+  saved, opened the link on a phone-sized screen and got the same dress, no errors. Still to tidy: on a ball gown,
+  a grand bow sewn right at the waist has its tails hidden behind the top of the skirt. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
@@ -413,7 +422,8 @@ This file keeps track of what has been done on the dress game and what comes nex
    the usual distance). (Tiers done 2026-12-19.) Tiers could later get their own trim (a ribbon or lace
    edge on each) or alternate colors, and a mermaid with tiers only in its flare.
 4. Decorations placed by tapping: bows done 2026-12-21 (Trims drawer), dyed one at a time or all
-   together 2026-12-23. Next: bow sizes (they look small on a phone) and a dark ribbon closer to its spool, then flower clusters, pearl strands, covered buttons, feathers.
+   together 2026-12-23, three sizes 2026-12-25. Next: let the tails of a bow at the waist fall over the skirt
+   (they hide behind it now), a dark ribbon closer to its spool, then flower clusters, pearl strands, covered buttons, feathers.
    Small thing to tidy: a bow on the bodice can end up on the bare form if the neckline is changed to a lower one.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 

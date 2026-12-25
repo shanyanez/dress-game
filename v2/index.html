@@ -182,14 +182,7 @@
     <div class="group"><h2>Thread</h2><div class="row" id="spools"></div></div>
   </div>
   <div class="tray" role="tabpanel" id="t-trims" aria-labelledby="d-trims" hidden>
-    <div class="group"><h2>Sew on</h2><div class="row">
-      <button class="pick piece" id="bowPick" aria-pressed="true"><svg viewBox="0 0 50 50" aria-hidden="true">
-        <path class="tissue" d="M4 6 L46 5 L45 45 L5 44 Z"/>
-        <path class="trim" d="M24 25 L17 43 L20.5 40.5 L22.5 44 L27 26 Z M26 25 L33 43 L29.5 40.5 L27.5 44 L23 26 Z"/>
-        <path class="trim" d="M25 23 C17 12 5 12 6 21 C7 30 18 30 25 25 Z M25 23 C33 12 45 12 44 21 C43 30 32 30 25 25 Z"/>
-        <path class="sew" d="M23 23 C17 16 10 16 10 21 M27 23 C33 16 40 16 40 21"/>
-        <ellipse class="trim" cx="25" cy="24" rx="3.2" ry="3.8"/></svg><span>Bow</span></button>
-    </div></div>
+    <div class="group"><h2>Sew on a bow</h2><div class="row" id="bowSizes"></div></div>
     <div class="group"><h2>Unpick</h2><div class="row">
       <button class="tag" id="unpickLast">The last one</button>
       <button class="tag" id="unpickAll">All of them</button>
@@ -940,11 +933,29 @@
     s.moveTo(-0.0038, 0); s.lineTo(0.0038, 0); s.lineTo(0.0048, -0.031); s.lineTo(0, -0.026); s.lineTo(-0.0048, -0.031);
     return new THREE.ShapeGeometry(s);
   })();
-  function makeBow() {
+  var longTail = (function () { // a grand bow's tail: longer, and it waves a little as it falls, so it looks soft
+    var g = new THREE.PlaneGeometry(1, 1, 2, 16), p = g.attributes.position;
+    for (var k = 0; k < p.count; k++) {
+      var side = p.getX(k) * 2, d = 0.5 - p.getY(k), wave = Math.sin(d * 5.5); // side: -1 to 1 across; d: 0 at the knot, 1 at the end
+      p.setXYZ(k, side * (0.0032 + 0.0016 * d) + 0.0022 * wave, -d * (side === 0 ? 0.042 : 0.047), 0.0022 * Math.sin(d * 8)); // the middle is shorter: that's the V
+    }
+    g.computeVertexNormals(); return g;
+  })();
+  // Three sizes to pick from. The size is how big the bow is next to a medium one; a grand bow also has
+  // longer tails, because that's what makes a big bow look elegant instead of just blown up. Lean tips the
+  // tails in towards the cloth, or out for the long ones, which would otherwise vanish into a fold. The mark is
+  // the letter that stands for the size in a saved link (medium has none, so older links still work).
+  var BOW_SIZES = {
+    small: { label: "Small", size: 0.65, tail: bowTail, lean: 0.25, spread: 0.38, mark: "t" },
+    medium: { label: "Medium", size: 1, tail: bowTail, lean: 0.25, spread: 0.38, mark: "" },
+    grand: { label: "Grand", size: 1.9, tail: longTail, lean: -0.2, spread: 0.2, mark: "g" }
+  }, bowSize = "medium";
+  function makeBow(kind) {
     var b = new THREE.Group(), ribbon = bowMat.clone(); // each bow has its own ribbon, so it can be dyed on its own
     [1, -1].forEach(function (side) {
       var loop = new THREE.Mesh(bowLoop, ribbon); loop.scale.x = side; loop.rotation.z = 0.22 * side; // the loops perk up a little
-      var tail = new THREE.Mesh(bowTail, ribbon); tail.rotation.set(0.25, 0, 0.38 * side); tail.position.set(0.0015 * side, -0.002, -0.001);
+      var tail = new THREE.Mesh(kind.tail, ribbon); tail.rotation.set(kind.lean, 0, kind.spread * side); tail.position.set(0.0015 * side, -0.002, -0.001);
+      if (kind.tail === longTail) tail.scale.x = side; // so the two wave opposite ways
       b.add(loop, tail);
     });
     b.add(new THREE.Mesh(bowKnot, ribbon));
@@ -969,13 +980,14 @@
     b.matrix.makeBasis(BX, BY, BZ).scale(BS.setScalar(size)).setPosition(at); b.matrixWorldNeedsUpdate = true;
   }
   function sewBow(where) {
-    var b = makeBow(); b.userData = where; paintBow(b);
+    var kind = BOW_SIZES[where.kind], b = makeBow(kind); b.userData = where; paintBow(b);
     if (where.phi !== undefined) { // the bodice turns with the form, so a bow there is placed once, on the form
       var out = where.dy < 0.025 ? 0.027 : 0.016; // right at the waist it sits on top of the sash
+      out += 0.008 * Math.max(0, kind.size - 1); // a grand bow is wide, so it stands off a little or its loops would sink into the cloth
       var at = onForm(where.dy, where.phi, out, new THREE.Vector3());
       var round = onForm(where.dy, where.phi + 0.02, out, new THREE.Vector3()).sub(at);
       var up = onForm(where.dy + 0.01, where.phi, out, new THREE.Vector3()).sub(at);
-      standBow(b, at, round.cross(up), 1.15);
+      standBow(b, at, round.cross(up), 1.15 * kind.size);
       dress.add(b);
     } else scene.add(b); // a bow on the skirt is placed again every frame, as the skirt moves (layBows)
     bows.push(b);
@@ -988,12 +1000,16 @@
     bows.forEach(function (b) {
       var s = b.userData; if (s.cf === undefined) return;
       // which way the cloth faces there, from the cloth on either side of the bow and above and below it
-      onSkirt(Math.max(0, s.cf - 0.5), s.rf, BA); onSkirt(Math.min(CS, s.cf + 0.5), s.rf, BB); BB.sub(BA);
+      var size = BOW_SIZES[s.kind].size, reach = 0.5;
+      if (size > 1) { onSkirt(s.cf, s.rf, BA); reach = 0.09 / (Math.hypot(BA.x, BA.z) * 2 * Math.PI / CS); } // a grand bow is 9 cm to each side, so look that far
+      onSkirt(Math.max(0, s.cf - reach), s.rf, BA); onSkirt(Math.min(CS, s.cf + reach), s.rf, BB); BB.sub(BA);
       onSkirt(s.cf, Math.min(RS - 1, s.rf + 0.5), BA); onSkirt(s.cf, Math.max(0, s.rf - 0.5), BC); BC.sub(BA);
       BZ.crossVectors(BC, BB); onSkirt(s.cf, s.rf, BA);
       if (BZ.x * BA.x + BZ.z * BA.z < 0) BZ.negate(); // make sure it faces outwards
-      standOut(BA, 0.008 + (tiered ? 0.024 : 0)); // over the tier flounces, if there are any
-      standBow(b, BA, BZ, 1.8); // bigger than on the bodice, as the skirt is so much bigger
+      var proud = 0; // sewn in a hollow, a grand bow has to rest on the folds either side, or they'd swallow its loops
+      if (size > 1) for (var n = -4; n <= 4; n++) proud = Math.max(proud, onSkirt((s.cf + n / 4 * reach + CS) % CS, s.rf, BC).sub(BA).dot(BB.copy(BZ).normalize()));
+      standOut(BA, 0.008 * Math.max(1, size) + proud + (tiered ? (size > 1 ? 0.034 : 0.024) : 0)); // over the tier flounces, if there are any
+      standBow(b, BA, BZ, 1.8 * size); // bigger than on the bodice, as the skirt is so much bigger
     });
   }
   // Tapping the dress: find what's under the finger, and if it's the bodice or skirt, sew a bow there.
@@ -1006,10 +1022,10 @@
     skirtGeo.computeBoundingSphere(); bodiceGeo.computeBoundingSphere(); // they've moved since they were last measured
     var hit = raycaster.intersectObjects([bodice, skirt].concat(sleeves.filter(shown)), false)[0];
     if (!hit || sleeves.indexOf(hit.object) >= 0) return false; // (not on a sleeve; there's nothing to sew it to)
-    if (hit.object === skirt) sewBow({ cf: hit.uv.x * CS, rf: hit.uv.y * (RS - 1) });
+    if (hit.object === skirt) sewBow({ cf: hit.uv.x * CS, rf: hit.uv.y * (RS - 1), kind: bowSize });
     else {
       var local = dress.worldToLocal(hit.point.clone()), phi = Math.atan2(local.x, local.z);
-      sewBow({ phi: phi, dy: Math.max(0, Math.min(NECKS[neckName].y(phi) - 0.02, local.y - W)) }); // not poking over the neckline
+      sewBow({ phi: phi, dy: Math.max(0, Math.min(NECKS[neckName].y(phi) - 0.02 * BOW_SIZES[bowSize].size, local.y - W)), kind: bowSize }); // not poking over the neckline
     }
     return true;
   }
@@ -1027,20 +1043,20 @@
     return best;
   }
   // In a saved link, each bow is a letter and two whole numbers: b for the bodice, s for the skirt. A bow
-  // dyed on its own has a c and its color after that.
+  // dyed on its own has a c and its color after that, and a small or grand one ends in t or g.
   function bowsCode() {
     return bows.map(function (b) {
       var s = b.userData;
       return (s.phi !== undefined ? "b" + Math.round(s.phi * 100) + "_" + Math.round(s.dy * 1000) : "s" + Math.round(s.cf * 10) + "_" + Math.round(s.rf * 10)) +
-        (s.dye ? "c" + s.dye.slice(1) : "");
+        (s.dye ? "c" + s.dye.slice(1) : "") + BOW_SIZES[s.kind].mark;
     }).join("");
   }
   function sewSavedBows(code) {
-    var re = /([bs])(-?\d+)_(-?\d+)(?:c([0-9a-f]{6}))?/gi, m;
+    var re = /([bs])(-?\d+)_(-?\d+)(?:c([0-9a-f]{6}))?([tg]?)/gi, m;
     while ((m = re.exec(code || ""))) {
-      var own = m[4] ? "#" + m[4] : undefined;
-      if (m[1] === "b") sewBow({ phi: m[2] / 100, dy: m[3] / 1000, dye: own });
-      else sewBow({ cf: Math.min(CS, m[2] / 10), rf: Math.min(RS - 1, m[3] / 10), dye: own });
+      var own = m[4] ? "#" + m[4] : undefined, kind = m[5] === "t" ? "small" : m[5] === "g" ? "grand" : "medium";
+      if (m[1] === "b") sewBow({ phi: m[2] / 100, dy: m[3] / 1000, dye: own, kind: kind });
+      else sewBow({ cf: Math.min(CS, m[2] / 10), rf: Math.min(RS - 1, m[3] / 10), dye: own, kind: kind });
     }
   }
 
@@ -1246,7 +1262,19 @@
     spoolBtns.push(b);
   })();
 
-  document.getElementById("bowPick").addEventListener("click", function () { slip("Now tap the bodice or the skirt to sew a bow there"); });
+  // The bows are pinned to little tissue cards, drawn small, medium and grand.
+  var bowBtns = [];
+  Object.keys(BOW_SIZES).forEach(function (name) {
+    var tail = name === "grand" ? 47 : 43, scale = { small: 0.55, medium: 0.78, grand: 1.05 }[name];
+    var svg = '<svg viewBox="0 0 50 50" aria-hidden="true"><path class="tissue" d="M4 6 L46 5 L45 45 L5 44 Z"/>' +
+      '<g transform="translate(25 25) scale(' + scale + ') translate(-25 -27)">' +
+      '<path class="trim" d="M24 25 L17 ' + tail + ' L20.5 ' + (tail - 2.5) + ' L22.5 ' + (tail + 1) + ' L27 26 Z M26 25 L33 ' + tail + ' L29.5 ' + (tail - 2.5) + ' L27.5 ' + (tail + 1) + ' L23 26 Z"/>' +
+      '<path class="trim" d="M25 23 C17 12 5 12 6 21 C7 30 18 30 25 25 Z M25 23 C33 12 45 12 44 21 C43 30 32 30 25 25 Z"/>' +
+      '<path class="sew" d="M23 23 C17 16 10 16 10 21 M27 23 C33 16 40 16 40 21"/>' +
+      '<ellipse class="trim" cx="25" cy="24" rx="3.2" ry="3.8"/></g></svg>';
+    var b = pick("bowSizes", "piece", svg, BOW_SIZES[name].label, function () { bowSize = name; pressOnly(bowBtns, b); slip("Now tap the bodice or the skirt to sew a bow there"); });
+    bowBtns.push(b); if (name === bowSize) pressOnly(bowBtns, b);
+  });
   document.getElementById("unpickLast").addEventListener("click", function () { if (bows.length) unpick(bows[bows.length - 1]); });
   document.getElementById("unpickAll").addEventListener("click", function () { while (bows.length) unpick(bows[0]); });
   sewSavedBows(opt("bows"));
