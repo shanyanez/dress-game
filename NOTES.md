@@ -412,6 +412,16 @@ This file keeps track of what has been done on the dress game and what comes nex
   saved, opened the link on a phone-sized screen and got the same dress, no errors. Still to tidy: on a ball gown,
   a grand bow sewn right at the waist has its tails hidden behind the top of the skirt. Only in v2/, not live.
 
+- 2026-12-27: v2's bows at the waist now let their ribbon tails fall over the skirt. Before, on a full skirt, the
+  tails vanished inside it. Now they're laid along the cloth from the knot down, part a little and wave gently, sit
+  over the sheer layers and tiers, and swing round with the skirt in a twirl. A grand bow on the sash has tails
+  about 25 cm long, medium 10 cm, small 6 cm. Bows lower on the skirt or higher on the bodice keep the tails they had.
+  Dark ribbon glows less too, so ink looks navy and wine is a little deeper (wine still comes out rosier than
+  its spool). Arching the ribbon across was tried and dropped: it made hard zigzags. Checked in test renders (satin and silk
+  ball gowns, three tiers, an A-line with lots of layers, a velvet mermaid from the side, mid-twirl), and on a
+  phone-sized screen with simulated taps: sewed two at the waist, unpicked one, saved, opened the link and got the
+  same dress, no errors. No new control, and older links still open. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
@@ -422,8 +432,7 @@ This file keeps track of what has been done on the dress game and what comes nex
    the usual distance). (Tiers done 2026-12-19.) Tiers could later get their own trim (a ribbon or lace
    edge on each) or alternate colors, and a mermaid with tiers only in its flare.
 4. Decorations placed by tapping: bows done 2026-12-21 (Trims drawer), dyed one at a time or all
-   together 2026-12-23, three sizes 2026-12-25. Next: let the tails of a bow at the waist fall over the skirt
-   (they hide behind it now), a dark ribbon closer to its spool, then flower clusters, pearl strands, covered buttons, feathers.
+   together 2026-12-23, three sizes 2026-12-25, tails over the skirt at the waist 2026-12-27. Next: flower clusters, pearl strands, covered buttons, feathers.
    Small thing to tidy: a bow on the bodice can end up on the bare form if the neckline is changed to a lower one.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 
