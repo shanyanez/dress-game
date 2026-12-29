@@ -422,6 +422,17 @@ This file keeps track of what has been done on the dress game and what comes nex
   phone-sized screen with simulated taps: sewed two at the waist, unpicked one, saved, opened the link and got the
   same dress, no errors. No new control, and older links still open. Only in v2/, not live.
 
+- 2026-12-29: v2 has ribbon roses. Two new cards in the Trims drawer, next to the bows: Rose (one rose with two
+  leaves) and Posy (three roses of different sizes with five leaves). Pick one, then tap the bodice or skirt, the same
+  as a bow. The petals sit in rings round a small bud, darker towards the middle; the leaves are always a dusty sage.
+  Roses match the trim until you dye them, and they're saved in the dress link; older links still open. In the Color
+  drawer, "All bows" is now "Bows & roses" and "One bow" is "Just one", since they dye both. It took a few tries: the
+  centers had white chips (the skirt showing through between petals), and a posy on the sash sank into the skirt. Both
+  are fixed. Checked in test renders (satin ball gown close up, wine, blush and pearl roses, a velvet A-line with three
+  tiers) and on a phone-sized screen with simulated taps: sewed four, dyed one wine, saved, opened the link, got the
+  same dress, unpicked; no errors. In the twirl pictures the roses were mostly round the side or back, so only part of
+  that was seen. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
@@ -432,7 +443,8 @@ This file keeps track of what has been done on the dress game and what comes nex
    the usual distance). (Tiers done 2026-12-19.) Tiers could later get their own trim (a ribbon or lace
    edge on each) or alternate colors, and a mermaid with tiers only in its flare.
 4. Decorations placed by tapping: bows done 2026-12-21 (Trims drawer), dyed one at a time or all
-   together 2026-12-23, three sizes 2026-12-25, tails over the skirt at the waist 2026-12-27. Next: flower clusters, pearl strands, covered buttons, feathers.
+   together 2026-12-23, three sizes 2026-12-25, tails over the skirt at the waist 2026-12-27. Ribbon roses done
+   2026-12-29. Next: pearl strands, covered buttons, feathers.
    Small thing to tidy: a bow on the bodice can end up on the bare form if the neckline is changed to a lower one.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 

@@ -95,6 +95,7 @@
   .piece .pin { fill: var(--brass); stroke: var(--ink); stroke-width: 0.9; }
   .piece[aria-pressed="true"] .pin { fill: var(--rose); }
   .piece .trim { fill: #fbf6ec; stroke: var(--ink); stroke-width: 0.9; stroke-linejoin: round; }
+  .piece .leaf { fill: #a3ab8b; stroke: var(--ink); stroke-width: 0.9; stroke-linejoin: round; }
   .swatch i { display: block; width: 52px; height: 44px; box-shadow: var(--drop); }
   .swatch[aria-pressed="true"] i { outline: 2px solid var(--rose); outline-offset: 2px; }
   .tag { border: 0; cursor: pointer; background: #fff8ea; padding: 5px 8px 3px; font-size: 0.72rem; box-shadow: 1px 1px 0 rgba(0,0,0,0.25); white-space: nowrap; }
@@ -183,6 +184,7 @@
   </div>
   <div class="tray" role="tabpanel" id="t-trims" aria-labelledby="d-trims" hidden>
     <div class="group"><h2>Sew on a bow</h2><div class="row" id="bowSizes"></div></div>
+    <div class="group"><h2>Ribbon roses</h2><div class="row" id="roses"></div></div>
     <div class="group"><h2>Unpick</h2><div class="row">
       <button class="tag" id="unpickLast">The last one</button>
       <button class="tag" id="unpickAll">All of them</button>
@@ -909,7 +911,7 @@
     layers.push({ geo: lg, mesh: lm, bands: new Bands(6), set: { scale: 1.035 + 0.035 * q, short: 0.04 + 0.035 * q, flare: 1.1 + 0.12 * q, folds: 1.2, seed: 1.7 + q * 2.1, ruffle: true } });
   }
 
-  // ---------- bows ----------
+  // ---------- bows and ribbon roses ----------
   // Ribbon bows you sew on yourself: open the Trims drawer and tap the bodice or the skirt. A bow is two
   // loops, a knot and two tails with a notch cut in their ends, tied from the trim's ribbon. It remembers
   // where on the cloth it was sewn (not where on the screen), so it rides round with the skirt in a twirl
@@ -951,7 +953,76 @@
     medium: { label: "Medium", size: 1, tail: bowTail, lean: 0.25, spread: 0.38, fall: 0.1, mark: "" },
     grand: { label: "Grand", size: 1.9, tail: longTail, lean: -0.2, spread: 0.2, fall: 0.25, mark: "g" }
   }, bowSize = "medium";
+
+  // Ribbon roses are sewn on just like the bows (same taps, same list, same saved link), so they're simply
+  // two more kinds to pick from. Every petal is a small curved piece of ribbon. They sit in rings: the
+  // middle ones stand up and hug each other like a bud, and each ring further out leans open a bit more.
+  // Across a ring: how many petals, how far out they start, how far they lean, how tall, how wide.
+  var ROSE_RINGS = [[3, 0.05, 0.12, 0.95, 1.25], [3, 0.13, 0.25, 0.9, 1.15], [4, 0.22, 0.43, 0.76, 0.95], [5, 0.3, 0.7, 0.5, 0.84]];
+  function addSheet(g, nu, nv, at) { // one little sheet of cloth; at(u, v) gives a point on it and how lit it is
+    var first = g.pos.length / 3;
+    for (var j = 0; j <= nv; j++) for (var i = 0; i <= nu; i++) {
+      var q = at(i / nu * 2 - 1, j / nv); g.pos.push(q[0], q[1], q[2]); g.shade.push(q[3], q[3], q[3]);
+      if (i < nu && j < nv) { var a = first + j * (nu + 1) + i, b = a + nu + 1; g.idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    }
+  }
+  function addRose(g, x, y, size, turn) {
+    addSheet(g, 14, 5, function (u, v) { // a rounded bud fills the very middle
+      var a = u * Math.PI, far = 0.17 * Math.sin(v * 1.6);
+      return [x - Math.cos(a) * far * size, y + Math.sin(a) * far * size, (0.4 + 0.16 * Math.cos(v * 1.6)) * size, 0.62 - 0.25 * v];
+    });
+    addSheet(g, 14, 2, function (u, v) { // and a shallow dark cup underneath, so the skirt can't peek through between the petals
+      var a = u * Math.PI, far = 0.62 * v;
+      return [x - Math.cos(a) * far * size, y + Math.sin(a) * far * size, 0.16 * v * size, 0.2];
+    });
+    ROSE_RINGS.forEach(function (ring, k) {
+      for (var n = 0; n < ring[0]; n++) (function (mid) {
+        addSheet(g, 8, 7, function (u, v) {
+          var angle = mid + u * ring[4] * (0.55 + 0.45 * Math.sin(v * 2.2));
+          var far = ring[1] + ring[2] * Math.pow(v, 1.5) * (1 - 0.12 * u * u) + 0.05 * u * (1 - 0.3 * v); // one edge tucks under the next petal
+          var tall = ring[3] * (v * (1 - 0.16 * u * u) - 0.2 * k / 3 * Math.pow(v, 5)); // the outer rims roll over
+          return [x + Math.cos(angle) * far * size, y + Math.sin(angle) * far * size, tall * 0.62 * size,
+            (0.2 + 0.8 * Math.pow(v, 1.6)) * (0.74 + 0.08 * k) * (0.86 - 0.14 * u)]; // darker down between the petals, towards the middle, and where one tucks under the next
+        });
+      })(turn + k * 0.75 + n / ring[0] * 2 * Math.PI);
+    });
+  }
+  function addLeaf(g, x, y, long, angle) { // pointed at both ends, creased down the middle, its tip dipping back to the cloth
+    var c = Math.cos(angle), s = Math.sin(angle);
+    addSheet(g, 4, 8, function (u, v) {
+      var side = u * long * 0.25 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.8)), 0.8), along = v * long;
+      return [x + c * along - s * side, y + s * along + c * side, long * (0.16 * Math.sin(v * 2.9) + 0.1 * Math.abs(u) * Math.sin(v * 3.1)), 0.7 + 0.3 * Math.abs(u)];
+    });
+  }
+  function flower(draw) { // draw gets two heaps to add to: the petals and the leaves
+    var heaps = [0, 1].map(function () { return { pos: [], shade: [], idx: [] }; });
+    draw(heaps[0], heaps[1]);
+    return heaps.map(function (h) {
+      var g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(h.pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(h.shade, 3));
+      g.setIndex(h.idx); g.computeVertexNormals(); return g;
+    });
+  }
+  BOW_SIZES.rose = { label: "Rose", size: 1.25, mark: "r", flower: flower(function (petals, leaves) {
+    addRose(petals, 0, 0, 0.0125, 0.4);
+    addLeaf(leaves, 0.005, -0.004, 0.018, -0.5); addLeaf(leaves, -0.006, -0.002, 0.016, 3.5);
+  }) };
+  BOW_SIZES.posy = { label: "Posy", size: 1.65, mark: "p", flower: flower(function (petals, leaves) { // three roses, no two the same size
+    addRose(petals, -0.002, 0.004, 0.0125, 0.4); addRose(petals, 0.0145, -0.005, 0.0095, 1.7); addRose(petals, -0.0135, -0.0085, 0.0085, 2.9);
+    addLeaf(leaves, 0.016, 0.001, 0.017, 0.55); addLeaf(leaves, 0.013, -0.009, 0.016, -0.75); addLeaf(leaves, -0.009, 0.007, 0.017, 2.5);
+    addLeaf(leaves, -0.016, -0.009, 0.015, 3.6); addLeaf(leaves, 0.001, -0.007, 0.015, -1.7);
+  }) };
+  // The leaves stay a dusty sage whatever the roses are dyed.
+  var leafMat = bowMat.clone(); leafMat.vertexColors = true; leafMat.roughness = 0.6; leafMat.envMapIntensity = 0.3;
+  leafMat.color.set("#76825f").convertSRGBToLinear(); leafMat.sheenColor.copy(leafMat.color);
+
   function atWaist(where) { return where.phi !== undefined ? where.dy < 0.025 : where.rf < 3; }
+  function hasLongTails(where) { return !BOW_SIZES[where.kind].flower && atWaist(where); }
+  function makeFlower(kind) {
+    var b = new THREE.Group(), ribbon = bowMat.clone(); ribbon.vertexColors = true; ribbon.roughness = 0.75; ribbon.sheen = 0; ribbon.specularIntensity = 0.3; // much less shine than the bows, or it hides the petals
+    b.add(new THREE.Mesh(kind.flower[0], ribbon), new THREE.Mesh(kind.flower[1], leafMat));
+    return b;
+  }
   function makeBow(kind, waist) {
     var b = new THREE.Group(), ribbon = bowMat.clone(); // each bow has its own ribbon, so it can be dyed on its own
     [1, -1].forEach(function (side) {
@@ -965,8 +1036,6 @@
       b.add(loop, tail);
     });
     b.add(new THREE.Mesh(bowKnot, ribbon));
-    b.children.forEach(function (m) { m.castShadow = true; m.renderOrder = 8; });
-    b.matrixAutoUpdate = false;
     return b;
   }
   // A bow dyed on its own keeps that color. Otherwise it takes the color chosen for all the bows, and if
@@ -987,13 +1056,17 @@
     b.matrix.makeBasis(BX, BY, BZ).scale(BS.setScalar(size)).setPosition(at); b.matrixWorldNeedsUpdate = true;
   }
   function sewBow(where) {
-    var kind = BOW_SIZES[where.kind], b = makeBow(kind, atWaist(where)); b.userData = where; paintBow(b);
+    var kind = BOW_SIZES[where.kind], b = kind.flower ? makeFlower(kind) : makeBow(kind, atWaist(where));
+    b.children.forEach(function (m) { m.castShadow = true; m.renderOrder = 8; });
+    b.matrixAutoUpdate = false; b.userData = where; paintBow(b);
     if (where.phi !== undefined) { // the bodice turns with the form, so a bow there is placed once, on the form
       var out = where.dy < 0.025 ? 0.027 : 0.016; // right at the waist it sits on top of the sash
       out += 0.008 * Math.max(0, kind.size - 1); // a grand bow is wide, so it stands off a little or its loops would sink into the cloth
-      var at = onForm(where.dy, where.phi, out, new THREE.Vector3());
-      var round = onForm(where.dy, where.phi + 0.02, out, new THREE.Vector3()).sub(at);
-      var up = onForm(where.dy + 0.01, where.phi, out, new THREE.Vector3()).sub(at);
+      var dy = where.dy;
+      if (kind.flower && dy < 0.025) { dy = Math.max(dy, 0.014 * kind.size); out += 0.006; } // roses on the sash sit up a little, or the skirt would swallow the lower ones
+      var at = onForm(dy, where.phi, out, new THREE.Vector3());
+      var round = onForm(dy, where.phi + 0.02, out, new THREE.Vector3()).sub(at);
+      var up = onForm(dy + 0.01, where.phi, out, new THREE.Vector3()).sub(at);
       standBow(b, at, round.cross(up), 1.15 * kind.size);
       dress.add(b);
     } else scene.add(b); // a bow on the skirt is placed again every frame, as the skirt moves (layBows)
@@ -1001,17 +1074,17 @@
     if (bows.length > MAXB) unpick(bows[0]);
   }
   function unpick(b) {
-    if (atWaist(b.userData)) { b.children[1].geometry.dispose(); b.children[3].geometry.dispose(); } // its own two tails
+    if (hasLongTails(b.userData)) { b.children[1].geometry.dispose(); b.children[3].geometry.dispose(); } // its own two tails
     b.parent.remove(b); b.children[0].material.dispose(); bows.splice(bows.indexOf(b), 1);
   }
   var BA = new THREE.Vector3(), BB = new THREE.Vector3(), BC = new THREE.Vector3();
   function layBows() {
     var tiered = TIERS[tierName].at.length > 0;
     bows.forEach(function (b) {
-      var s = b.userData; if (s.cf === undefined) { if (atWaist(s)) layTails(b); return; }
+      var s = b.userData; if (s.cf === undefined) { if (hasLongTails(s)) layTails(b); return; }
       // which way the cloth faces there, from the cloth on either side of the bow and above and below it
       var size = BOW_SIZES[s.kind].size, reach = 0.5;
-      if (size > 1) { onSkirt(s.cf, s.rf, BA); reach = 0.09 / (Math.hypot(BA.x, BA.z) * 2 * Math.PI / CS); } // a grand bow is 9 cm to each side, so look that far
+      if (size > 1) { onSkirt(s.cf, s.rf, BA); reach = 0.047 * size / (Math.hypot(BA.x, BA.z) * 2 * Math.PI / CS); } // a grand bow is 9 cm to each side, so look that far
       onSkirt(Math.max(0, s.cf - reach), s.rf, BA); onSkirt(Math.min(CS, s.cf + reach), s.rf, BB); BB.sub(BA);
       onSkirt(s.cf, Math.min(RS - 1, s.rf + 0.5), BA); onSkirt(s.cf, Math.max(0, s.rf - 0.5), BC); BC.sub(BA);
       BZ.crossVectors(BC, BB); onSkirt(s.cf, s.rf, BA);
@@ -1020,7 +1093,7 @@
       if (size > 1) for (var n = -4; n <= 4; n++) proud = Math.max(proud, onSkirt((s.cf + n / 4 * reach + CS) % CS, s.rf, BC).sub(BA).dot(BB.copy(BZ).normalize()));
       standOut(BA, 0.008 * Math.max(1, size) + proud + (tiered ? (size > 1 ? 0.034 : 0.024) : 0)); // over the tier flounces, if there are any
       standBow(b, BA, BZ, 1.8 * size); // bigger than on the bodice, as the skirt is so much bigger
-      if (atWaist(s)) layTails(b);
+      if (hasLongTails(s)) layTails(b);
     });
   }
   // A full skirt springs out right below the waist, so tails that hung straight down from a bow there would
@@ -1052,7 +1125,7 @@
       p.needsUpdate = true; g.computeVertexNormals();
     });
   }
-  // Tapping the dress: find what's under the finger, and if it's the bodice or skirt, sew a bow there.
+  // Tapping the dress: find what's under the finger, and if it's the bodice or skirt, sew a bow or rose there.
   var raycaster = new THREE.Raycaster(), tapAt = new THREE.Vector2();
   function shown(m) { for (var o = m; o; o = o.parent) if (!o.visible) return false; return true; }
   function tapDress(e) {
@@ -1083,7 +1156,8 @@
     return best;
   }
   // In a saved link, each bow is a letter and two whole numbers: b for the bodice, s for the skirt. A bow
-  // dyed on its own has a c and its color after that, and a small or grand one ends in t or g.
+  // dyed on its own has a c and its color after that, and the last letter is its
+  // kind: t for small, g for grand, r for a rose, p for a posy (a medium bow has none).
   function bowsCode() {
     return bows.map(function (b) {
       var s = b.userData;
@@ -1092,9 +1166,9 @@
     }).join("");
   }
   function sewSavedBows(code) {
-    var re = /([bs])(-?\d+)_(-?\d+)(?:c([0-9a-f]{6}))?([tg]?)/gi, m;
+    var re = /([bs])(-?\d+)_(-?\d+)(?:c([0-9a-f]{6}))?([tgrp]?)/gi, m;
     while ((m = re.exec(code || ""))) {
-      var own = m[4] ? "#" + m[4] : undefined, kind = m[5] === "t" ? "small" : m[5] === "g" ? "grand" : "medium";
+      var own = m[4] ? "#" + m[4] : undefined, kind = { t: "small", g: "grand", r: "rose", p: "posy" }[m[5]] || "medium";
       if (m[1] === "b") sewBow({ phi: m[2] / 100, dy: m[3] / 1000, dye: own, kind: kind });
       else sewBow({ cf: Math.min(CS, m[2] / 10), rf: Math.min(RS - 1, m[3] / 10), dye: own, kind: kind });
     }
@@ -1175,8 +1249,8 @@
     letGo();
     // A quick tap that hardly moves (rather than a drag to spin) sews a bow, while the Trims drawer is open.
     if (openName === "trims" && Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 500 && !tapDress(e))
-      slip("Tap the bodice or the skirt to sew a bow there");
-    // With the Color drawer open and "One bow" chosen, a tap dyes just the bow under your finger.
+      slip("Tap the bodice or the skirt to sew it on there");
+    // With the Color drawer open and "Just one" chosen, a tap dyes just the bow or rose under your finger.
     if (openName === "color" && part === "one" && Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 500) dyeOneBow(e);
   });
   canvas.addEventListener("pointercancel", letGo);
@@ -1203,7 +1277,7 @@
   }
   drawers.forEach(function (d) { document.getElementById("d-" + d).addEventListener("click", function () {
     openDrawer(d);
-    if (d === "trims") slip("Tap the dress to sew on a bow; drag to spin it as usual");
+    if (d === "trims") slip("Pick a bow or a rose and tap the dress to sew it on; drag to spin");
   }); });
   openDrawer("shape");
 
@@ -1264,20 +1338,20 @@
     return "polygon(" + pts.join(",") + ")";
   }
   // Colors: first choose which part the thread is for, then pick a spool.
-  var PARTS = { all: "Whole dress", bodice: "Bodice", skirt: "Skirt", layers: "Layers", trim: "Trim", bows: "All bows", one: "One bow" }, part = "all", partBtns = [];
+  var PARTS = { all: "Whole dress", bodice: "Bodice", skirt: "Skirt", layers: "Layers", trim: "Trim", bows: "Bows & roses", one: "Just one" }, part = "all", partBtns = [];
   Object.keys(PARTS).forEach(function (k) {
     var b = document.createElement("button"); b.className = "tag"; b.textContent = PARTS[k];
     b.addEventListener("click", function () {
       part = k; pressOnly(partBtns, b);
-      if ((k === "bows" || k === "one") && !bows.length) slip("No bows yet: sew some on from the Trims drawer");
-      else if (k === "one") slip(thread ? "Tap a bow to dye it, or pick another thread first" : "Pick a thread, then tap a bow to dye it");
+      if ((k === "bows" || k === "one") && !bows.length) slip("Nothing sewn on yet: add bows or roses from the Trims drawer");
+      else if (k === "one") slip(thread ? "Tap a bow or rose to dye it, or pick another thread first" : "Pick a thread, then tap a bow or rose to dye it");
     });
     document.getElementById("parts").appendChild(b); partBtns.push(b); if (k === part) pressOnly(partBtns, b);
   });
   var thread = ""; // the last thread picked, kept in hand for dyeing bows one at a time
   function dye(hex) {
     thread = hex;
-    if (part === "one") { slip(bows.length ? "Now tap a bow to dye it" : "No bows yet: sew some on from the Trims drawer"); return; }
+    if (part === "one") { slip(bows.length ? "Now tap a bow or rose to dye it" : "Nothing sewn on yet: add bows or roses from the Trims drawer"); return; }
     if (part === "bows") bows.forEach(function (b) { b.userData.dye = undefined; }); // all of them, even ones dyed on their own
     if (part === "all") { dyes.bodice = dyes.skirt = dyes.layers = hex; }
     else if (part === "skirt") { dyes.skirt = dyes.layers = hex; } // the sheer layers go with the skirt, unless you dye them on their own after
@@ -1286,8 +1360,8 @@
   }
   function dyeOneBow(e) {
     var b = bowNear(e);
-    if (!thread) slip("Pick a thread first, then tap a bow");
-    else if (!b) slip(bows.length ? "Tap right on a bow to dye it" : "No bows yet: sew some on from the Trims drawer");
+    if (!thread) slip("Pick a thread first, then tap a bow or rose");
+    else if (!b) slip(bows.length ? "Tap right on a bow or rose to dye it" : "Nothing sewn on yet: add bows or roses from the Trims drawer");
     else { b.userData.dye = thread; paintBow(b); }
   }
   var spoolBtns = [];
@@ -1305,6 +1379,7 @@
   // The bows are pinned to little tissue cards, drawn small, medium and grand.
   var bowBtns = [];
   Object.keys(BOW_SIZES).forEach(function (name) {
+    if (BOW_SIZES[name].flower) return; // the roses have their own cards, below
     var tail = name === "grand" ? 47 : 43, scale = { small: 0.55, medium: 0.78, grand: 1.05 }[name];
     var svg = '<svg viewBox="0 0 50 50" aria-hidden="true"><path class="tissue" d="M4 6 L46 5 L45 45 L5 44 Z"/>' +
       '<g transform="translate(25 25) scale(' + scale + ') translate(-25 -27)">' +
@@ -1314,6 +1389,23 @@
       '<ellipse class="trim" cx="25" cy="24" rx="3.2" ry="3.8"/></g></svg>';
     var b = pick("bowSizes", "piece", svg, BOW_SIZES[name].label, function () { bowSize = name; pressOnly(bowBtns, b); slip("Now tap the bodice or the skirt to sew a bow there"); });
     bowBtns.push(b); if (name === bowSize) pressOnly(bowBtns, b);
+  });
+  // And the roses, one alone or three together: petals drawn as rounded shapes with a curl in the middle.
+  function roseSvg(x, y, size) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + size + ')">' +
+      '<path class="trim" d="M-3 -10 C4 -14 12 -8 10 -1 C14 5 7 12 1 9 C-5 13 -13 7 -10 0 C-13 -6 -8 -12 -3 -10 Z"/>' +
+      '<path class="trim" d="M-6 -2 C-7 -8 4 -9 6 -3 C8 3 1 7 -3 5 C-6 4 -7 1 -6 -2 Z"/>' +
+      '<path class="trim" d="M3 -1 C2 -5 -4 -4 -3 0 C-2 3 2 3 2 0 C1 -2 -1 -1 -1 0"/></g>';
+  }
+  function leafSvg(x, y, turn) { return '<path class="leaf" transform="translate(' + x + ' ' + y + ') rotate(' + turn + ')" d="M0 0 C4 -5 10 -4 14 0 C10 4 4 5 0 0 Z M2 0 L11 0"/>'; }
+  var ROSE_CARDS = {
+    rose: leafSvg(30, 29, 25) + leafSvg(20, 29, 155) + roseSvg(25, 25, 0.95),
+    posy: leafSvg(32, 18, -35) + leafSvg(18, 18, 215) + leafSvg(33, 34, 30) + leafSvg(17, 34, 150) + roseSvg(16, 30, 0.62) + roseSvg(34, 29, 0.7) + roseSvg(25, 20, 0.85)
+  };
+  Object.keys(ROSE_CARDS).forEach(function (name) {
+    var b = pick("roses", "piece", '<svg viewBox="0 0 50 50" aria-hidden="true"><path class="tissue" d="M4 6 L46 5 L45 45 L5 44 Z"/>' + ROSE_CARDS[name] + '</svg>', BOW_SIZES[name].label,
+      function () { bowSize = name; pressOnly(bowBtns, b); slip("Now tap the bodice or the skirt to sew it on there"); });
+    bowBtns.push(b);
   });
   document.getElementById("unpickLast").addEventListener("click", function () { if (bows.length) unpick(bows[bows.length - 1]); });
   document.getElementById("unpickAll").addEventListener("click", function () { while (bows.length) unpick(bows[0]); });
