@@ -433,6 +433,17 @@ This file keeps track of what has been done on the dress game and what comes nex
   same dress, unpicked; no errors. In the twirl pictures the roses were mostly round the side or back, so only part of
   that was seen. Only in v2/, not live.
 
+- 2026-12-31: v2 has covered buttons. Two new cards in the Trims drawer, next to the roses: One, and Row of five (five
+  buttons one under another with a single tap, like the front of a real gown; near an edge the row slides along to fit).
+  Each is a small dome wrapped in the trim's ribbon with a thin rolled rim. They match the trim until dyed, ride round
+  with the skirt, and are saved in the dress link; older links still open. Unpicking the last one takes a whole row off
+  (after reopening a saved link the row is five single buttons, so they come off one at a time). In the Color drawer,
+  "Bows & roses" is now "All trimmings". Up to 60 things can be sewn on now, instead of 30. At first the buttons stood
+  off the skirt like little tins, so they were sewn down closer. Checked in test renders (satin close up, velvet with
+  three tiers and lots of layers at rest and mid-twirl, a silk mermaid) and with simulated taps on a computer and a
+  phone-sized screen: sewed rows and single ones, dyed one, saved, opened the link and got the same dress, unpicked;
+  no errors. On tiers they still stand a little proud of the flounces. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
@@ -444,7 +455,7 @@ This file keeps track of what has been done on the dress game and what comes nex
    edge on each) or alternate colors, and a mermaid with tiers only in its flare.
 4. Decorations placed by tapping: bows done 2026-12-21 (Trims drawer), dyed one at a time or all
    together 2026-12-23, three sizes 2026-12-25, tails over the skirt at the waist 2026-12-27. Ribbon roses done
-   2026-12-29. Next: pearl strands, covered buttons, feathers.
+   2026-12-29, covered buttons 2026-12-31. Next: pearl strands, feathers.
    Small thing to tidy: a bow on the bodice can end up on the bare form if the neckline is changed to a lower one.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 
