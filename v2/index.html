@@ -186,6 +186,7 @@
     <div class="group"><h2>Sew on a bow</h2><div class="row" id="bowSizes"></div></div>
     <div class="group"><h2>Ribbon roses</h2><div class="row" id="roses"></div></div>
     <div class="group"><h2>Covered buttons</h2><div class="row" id="buttons"></div></div>
+    <div class="group"><h2>Strings of pearls</h2><div class="row" id="strands"></div></div>
     <div class="group"><h2>Unpick</h2><div class="row">
       <button class="tag" id="unpickLast">The last one</button>
       <button class="tag" id="unpickAll">All of them</button>
@@ -1024,15 +1025,24 @@
       return [-Math.cos(a) * far, Math.sin(a) * far, 0.0075 * step[1], step[2]];
     });
   }) };
+  // Strings of pearls that hang in a curve: one swag on its own, or a ring of them right round the dress.
+  // Pieces is how many swags go round; a ring is still one trimming, so one tap sews, dyes or unpicks it all.
+  BOW_SIZES.swag = { label: "One swag", size: 1, strand: true, pieces: 1, mark: "w" };
+  BOW_SIZES.ring = { label: "All round", size: 1, strand: true, pieces: 10, mark: "o" };
   // The leaves stay a dusty sage whatever the roses are dyed.
   var leafMat = bowMat.clone(); leafMat.vertexColors = true; leafMat.roughness = 0.6; leafMat.envMapIntensity = 0.3;
   leafMat.color.set("#76825f").convertSRGBToLinear(); leafMat.sheenColor.copy(leafMat.color);
 
   function atWaist(where) { return where.phi !== undefined ? where.dy < 0.025 : where.rf < 3; }
-  function hasLongTails(where) { return !BOW_SIZES[where.kind].flower && atWaist(where); }
+  function hasLongTails(where) { var kind = BOW_SIZES[where.kind]; return !kind.flower && !kind.strand && atWaist(where); }
   function makeFlower(kind) {
     var b = new THREE.Group(), ribbon = bowMat.clone(); ribbon.vertexColors = true; ribbon.roughness = 0.75; ribbon.sheen = 0; ribbon.specularIntensity = 0.3; // much less shine than the bows, or it hides the petals
     b.add(new THREE.Mesh(kind.flower[0], ribbon), new THREE.Mesh(kind.flower[1], leafMat));
+    return b;
+  }
+  function makeStrand(kind) { // its pearls are put in place by layStrand
+    var b = new THREE.Group(), stuff = pearls.material.clone(); stuff.transparent = true; // drawn after the sheer layers, like the bows
+    b.add(new THREE.InstancedMesh(pearls.geometry, stuff, 60 * kind.pieces)); b.children[0].frustumCulled = false;
     return b;
   }
   function makeBow(kind, waist) {
@@ -1053,6 +1063,9 @@
   // A bow dyed on its own keeps that color. Otherwise it takes the color chosen for all the bows, and if
   // nobody has chosen one, it matches the trim.
   function paintBow(b) {
+    if (BOW_SIZES[b.userData.kind].strand) { // pearls stay ivory until you dye them, whatever the trim is
+      b.children[0].material.color.set(b.userData.dye || dyes.bows || "#efe7da").convertSRGBToLinear(); return;
+    }
     var satin = clothMat(CLOTHS.satin, b.userData.dye || dyes.bows || dyes.trim, 0), ribbon = b.children[0].material;
     ribbon.color.copy(satin.color);
     ribbon.sheenColor.copy(satin.color).lerp(white, 0.05); // much less glow than a satin gown has, or a dark ribbon comes out pink
@@ -1068,10 +1081,12 @@
     b.matrix.makeBasis(BX, BY, BZ).scale(BS.setScalar(size)).setPosition(at); b.matrixWorldNeedsUpdate = true;
   }
   function sewBow(where) {
-    var kind = BOW_SIZES[where.kind], b = kind.flower ? makeFlower(kind) : makeBow(kind, atWaist(where));
+    var kind = BOW_SIZES[where.kind], b = kind.strand ? makeStrand(kind) : kind.flower ? makeFlower(kind) : makeBow(kind, atWaist(where));
     b.children.forEach(function (m) { m.castShadow = true; m.renderOrder = 8; });
     b.matrixAutoUpdate = false; b.userData = where; paintBow(b);
-    if (where.phi !== undefined) { // the bodice turns with the form, so a bow there is placed once, on the form
+    if (kind.strand) {
+      (where.phi !== undefined ? dress : scene).add(b); layStrand(b); // the ones on the skirt are laid again every frame
+    } else if (where.phi !== undefined) { // the bodice turns with the form, so a bow there is placed once, on the form
       var out = (where.dy < 0.025 ? 0.027 : 0.016) - (kind.snug || 0); // right at the waist it sits on top of the sash
       out += 0.008 * Math.max(0, kind.size - 1); // a grand bow is wide, so it stands off a little or its loops would sink into the cloth
       var dy = where.dy;
@@ -1087,6 +1102,7 @@
   }
   function unpick(b) {
     if (hasLongTails(b.userData)) { b.children[1].geometry.dispose(); b.children[3].geometry.dispose(); } // its own two tails
+    if (BOW_SIZES[b.userData.kind].strand) b.children[0].dispose();
     b.parent.remove(b); b.children[0].material.dispose(); bows.splice(bows.indexOf(b), 1);
   }
   function unpickLast() { // a row of buttons went on with one tap, so it comes off with one too
@@ -1098,7 +1114,8 @@
   function layBows() {
     var tiered = TIERS[tierName].at.length > 0;
     bows.forEach(function (b) {
-      var s = b.userData; if (s.cf === undefined) { if (hasLongTails(s)) layTails(b); return; }
+      var s = b.userData; if (BOW_SIZES[s.kind].strand) { if (s.cf !== undefined) layStrand(b); return; }
+      if (s.cf === undefined) { if (hasLongTails(s)) layTails(b); return; }
       // which way the cloth faces there, from the cloth on either side of the bow and above and below it
       var size = BOW_SIZES[s.kind].size, reach = 0.5;
       if (size > 1) { onSkirt(s.cf, s.rf, BA); reach = 0.047 * size / (Math.hypot(BA.x, BA.z) * 2 * Math.PI / CS); } // a grand bow is 9 cm to each side, so look that far
@@ -1142,6 +1159,58 @@
       p.needsUpdate = true; g.computeVertexNormals();
     });
   }
+  // Hangs a string of pearls. The thread never stretches: when the skirt flares in a twirl the pinned ends
+  // move apart, so the swags pull up shallower, and they drop again as it settles.
+  var HANG = 20; // points along each swag
+  function layStrand(b) {
+    var s = b.userData, pieces = BOW_SIZES[s.kind].pieces, ring = pieces > 1, onTop = s.phi !== undefined;
+    var size = onTop ? 0.0042 : 0.0068, tier = TIERS[tierName].at[0], wide, rest, row, from, j;
+    if (onTop) {
+      var f = formAt(s.dy); rest = wide = ring ? Math.PI * (f[0] + f[1]) / pieces : 0.11;
+    } else { // how far apart the ends are now, and how far apart when the skirt hangs still
+      j = Math.round(s.rf); row = Math.hypot(aim.r[21] - aim.r[20], aim.y[21] - aim.y[20]);
+      var round = shape.r[j] + skirtBands.flare * 0.32 * Math.pow(j / (RS - 1), 2);
+      rest = ring ? 2 * Math.PI * aim.r[j] / pieces : 0.24; wide = ring ? 2 * Math.PI * round / pieces : rest;
+    }
+    var thread = rest * (ring ? 1.17 : 1.25);
+    function sagAt(w) { return Math.sqrt(0.375 * w * Math.max(0.02 * w, thread - w)); } // how deep a thread hangs between two pins
+    var sag = sagAt(wide), deep = sagAt(rest), turn = ring ? 2 * Math.PI / pieces : 0;
+    if (onTop) { turn = turn || wide / formAt(s.dy)[1]; from = Math.max(deep + 0.03, s.dy + deep / 2); }
+    else { turn = turn || wide / round; from = Math.max(1.5, Math.min(RS - 2.5 - deep / row, s.rf - deep / 2 / row)); }
+    function pin(phi) { return Math.min(from, NECKS[neckName].y(phi) - 0.016); } // never above the neckline
+    var pts = [], far = [], n, k, count = pieces * HANG;
+    for (n = 0; n <= count; n++) {
+      var u = n / HANG - pieces / 2, along = u * turn, t = n % HANG / HANG, drop = sag * 4 * t * (1 - t), p = new THREE.Vector3();
+      if (onTop) {
+        var a0 = s.phi + (Math.floor(n / HANG) - pieces / 2) * turn;
+        onForm(pin(a0) * (1 - t) + pin(a0 + turn) * t - drop, s.phi + along, 0.013, p);
+      } else {
+        var down = from + drop / row;
+        onSkirt((s.cf + along * CS / (2 * Math.PI) + 2 * CS) % CS, down, p); standOut(p, size * 0.8);
+        if (tier !== undefined) standOut(p, 0.03 * smooth(tier - 0.03, tier + 0.06, down / (RS - 1))); // over the flounces
+      }
+      pts.push(p); far.push(Math.hypot(p.x, p.z));
+    }
+    // A thread doesn't follow the cloth down into every fold, it bridges from crest to crest. So each point
+    // is let out, a few times over, to at least halfway between its neighbors.
+    for (k = 0; k < 24; k++) for (n = ring ? 0 : 1; n < count; n++) far[n] = Math.max(far[n], (far[(n + count - 1) % count] + far[n + 1]) / 2), far[count] = ring ? far[0] : far[count];
+    pts.forEach(function (p, i) { standOut(p, far[i] - Math.hypot(p.x, p.z)); p.y = Math.max(size, p.y); });
+    // Thread the pearls evenly along each swag, with a bigger one where it's pinned.
+    var each = Math.min(58, Math.round(thread / (size * 2.1))), put = 0, mesh = b.children[0];
+    function pearl(at, big) { HM.makeScale(big, big, big).setPosition(at); mesh.setMatrixAt(put++, HM); }
+    for (var g = 0; g < pieces; g++) {
+      var i = g * HANG, end = i + HANG, long = 0, gone = 0;
+      for (n = i; n < end; n++) long += pts[n].distanceTo(pts[n + 1]);
+      pearl(pts[i], size / PEARL * 1.5);
+      for (k = 1; k < each; k++) {
+        var want = long * k / each, step = pts[i].distanceTo(pts[i + 1]);
+        while (gone + step < want && i < end - 1) { gone += step; i++; step = pts[i].distanceTo(pts[i + 1]); }
+        pearl(BA.copy(pts[i]).lerp(pts[i + 1], (want - gone) / step), size / PEARL);
+      }
+    }
+    if (!ring) pearl(pts[count], size / PEARL * 1.5);
+    mesh.count = put; mesh.instanceMatrix.needsUpdate = true;
+  }
   // A row of five buttons, one under another, with the middle one where you tapped. They're five ordinary
   // buttons, so each sits properly on its own bit of cloth. Near an edge the whole row slides along to fit.
   var rowsSewn = 0;
@@ -1181,17 +1250,23 @@
   function bowNear(e) {
     var r = canvas.getBoundingClientRect(), best = null, near = 30; // 30 pixels
     bows.forEach(function (b) {
-      BA.setFromMatrixPosition(b.matrixWorld); BZ.setFromMatrixColumn(b.matrixWorld, 2);
+      var string = BOW_SIZES[b.userData.kind].strand && b.children[0];
+      if (!string) { BA.setFromMatrixPosition(b.matrixWorld); BZ.setFromMatrixColumn(b.matrixWorld, 2); measure(b); }
+      else for (var n = 0; n < string.count; n += 3) { // anywhere along a string of pearls will do
+        string.getMatrixAt(n, HM); BA.setFromMatrixPosition(HM).applyMatrix4(b.matrixWorld); BZ.set(BA.x, 0, BA.z); measure(b);
+      }
+    });
+    function measure(b) {
       if (BZ.dot(BB.copy(camera.position).sub(BA)) <= 0) return; // facing away, round the back
       BA.project(camera);
       var d = Math.hypot(r.left + (BA.x + 1) / 2 * r.width - e.clientX, r.top + (1 - BA.y) / 2 * r.height - e.clientY);
       if (d < near) { near = d; best = b; }
-    });
+    }
     return best;
   }
   // In a saved link, each bow is a letter and two whole numbers: b for the bodice, s for the skirt. A bow
   // dyed on its own has a c and its color after that, and the last letter is its
-  // kind: t for small, g for grand, r for a rose, p for a posy, n for a button (a medium bow has none).
+  // kind: t for small, g for grand, r for a rose, p for a posy, n for a button, w for a swag of pearls, o for a ring of them (a medium bow has none).
   function bowsCode() {
     return bows.map(function (b) {
       var s = b.userData;
@@ -1200,9 +1275,9 @@
     }).join("");
   }
   function sewSavedBows(code) {
-    var re = /([bs])(-?\d+)_(-?\d+)(?:c([0-9a-f]{6}))?([tgrpn]?)/gi, m;
+    var re = /([bs])(-?\d+)_(-?\d+)(?:c([0-9a-f]{6}))?([tgrpnwo]?)/gi, m;
     while ((m = re.exec(code || ""))) {
-      var own = m[4] ? "#" + m[4] : undefined, kind = { t: "small", g: "grand", r: "rose", p: "posy", n: "button" }[m[5]] || "medium";
+      var own = m[4] ? "#" + m[4] : undefined, kind = { t: "small", g: "grand", r: "rose", p: "posy", n: "button", w: "swag", o: "ring" }[m[5]] || "medium";
       if (m[1] === "b") sewBow({ phi: m[2] / 100, dy: m[3] / 1000, dye: own, kind: kind });
       else sewBow({ cf: Math.min(CS, m[2] / 10), rf: Math.min(RS - 1, m[3] / 10), dye: own, kind: kind });
     }
@@ -1322,7 +1397,10 @@
   });
   var neckBtns = [];
   Object.keys(NECKS).forEach(function (name) {
-    var b = pick("necks", "piece", pieceSvg(NECK_PIECES[name]), NECKS[name].label, function () { neckName = name; cutBodice(); pressOnly(neckBtns, b); });
+    var b = pick("necks", "piece", pieceSvg(NECK_PIECES[name]), NECKS[name].label, function () {
+      neckName = name; cutBodice(); pressOnly(neckBtns, b);
+      bows.forEach(function (t) { if (BOW_SIZES[t.userData.kind].strand) layStrand(t); }); // pearls on the bodice stay below the new neckline
+    });
     neckBtns.push(b); if (name === neckName) pressOnly(neckBtns, b);
   });
   var sleeveBtns = [];
@@ -1385,7 +1463,7 @@
   var thread = ""; // the last thread picked, kept in hand for dyeing bows one at a time
   function dye(hex) {
     thread = hex;
-    if (part === "one") { slip(bows.length ? "Now tap a bow, rose or button to dye it" : "Nothing sewn on yet: pick something from the Trims drawer"); return; }
+    if (part === "one") { slip(bows.length ? "Now tap a trimming to dye it" : "Nothing sewn on yet: pick something from the Trims drawer"); return; }
     if (part === "bows") bows.forEach(function (b) { b.userData.dye = undefined; }); // all of them, even ones dyed on their own
     if (part === "all") { dyes.bodice = dyes.skirt = dyes.layers = hex; }
     else if (part === "skirt") { dyes.skirt = dyes.layers = hex; } // the sheer layers go with the skirt, unless you dye them on their own after
@@ -1394,8 +1472,8 @@
   }
   function dyeOneBow(e) {
     var b = bowNear(e);
-    if (!thread) slip("Pick a thread first, then tap a bow, rose or button");
-    else if (!b) slip(bows.length ? "Tap right on a bow, rose or button to dye it" : "Nothing sewn on yet: pick something from the Trims drawer");
+    if (!thread) slip("Pick a thread first, then tap a trimming");
+    else if (!b) slip(bows.length ? "Tap right on a trimming to dye it" : "Nothing sewn on yet: pick something from the Trims drawer");
     else { b.userData.dye = thread; paintBow(b); }
   }
   var spoolBtns = [];
@@ -1413,7 +1491,7 @@
   // The bows are pinned to little tissue cards, drawn small, medium and grand.
   var bowBtns = [];
   Object.keys(BOW_SIZES).forEach(function (name) {
-    if (BOW_SIZES[name].flower) return; // the roses have their own cards, below
+    if (BOW_SIZES[name].flower || BOW_SIZES[name].strand) return; // the roses and the rest have their own cards, below
     var tail = name === "grand" ? 47 : 43, scale = { small: 0.55, medium: 0.78, grand: 1.05 }[name];
     var svg = '<svg viewBox="0 0 50 50" aria-hidden="true"><path class="tissue" d="M4 6 L46 5 L45 45 L5 44 Z"/>' +
       '<g transform="translate(25 25) scale(' + scale + ') translate(-25 -27)">' +
@@ -1450,6 +1528,17 @@
   Object.keys(BUTTON_CARDS).forEach(function (name) {
     var b = pick("buttons", "piece", '<svg viewBox="0 0 50 50" aria-hidden="true"><path class="tissue" d="M4 6 L46 5 L45 45 L5 44 Z"/>' + BUTTON_CARDS[name][1] + '</svg>', BUTTON_CARDS[name][0],
       function () { bowSize = name; pressOnly(bowBtns, b); slip("Now tap the bodice or the skirt to sew it on there"); });
+    bowBtns.push(b);
+  });
+  // Pearls, hanging in one curve or in a whole row of them.
+  function beadsSvg(x, y, wide, drop, beads) {
+    for (var n = 0, out = ""; n <= beads; n++) { var t = n / beads; out += '<circle class="trim" cx="' + (x + wide * t) + '" cy="' + (y + drop * 4 * t * (1 - t)) + '" r="' + (n % beads ? 1.8 : 2.6) + '"/>'; }
+    return out;
+  }
+  var STRAND_CARDS = { swag: beadsSvg(10, 18, 30, 14, 11), ring: [8, 19.3, 30.6].map(function (x) { return beadsSvg(x, 21, 11.3, 8, 6); }).join("") };
+  Object.keys(STRAND_CARDS).forEach(function (name) {
+    var b = pick("strands", "piece", '<svg viewBox="0 0 50 50" aria-hidden="true"><path class="tissue" d="M4 6 L46 5 L45 45 L5 44 Z"/>' + STRAND_CARDS[name] + '</svg>', BOW_SIZES[name].label,
+      function () { bowSize = name; pressOnly(bowBtns, b); slip("Now tap the bodice or the skirt to hang the pearls there"); });
     bowBtns.push(b);
   });
   document.getElementById("unpickLast").addEventListener("click", unpickLast);

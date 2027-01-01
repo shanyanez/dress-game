@@ -444,6 +444,17 @@ This file keeps track of what has been done on the dress game and what comes nex
   phone-sized screen: sewed rows and single ones, dyed one, saved, opened the link and got the same dress, unpicked;
   no errors. On tiers they still stand a little proud of the flounces. Only in v2/, not live.
 
+- 2027-01-01: v2 has strings of pearls. Two new cards in the Trims drawer, next to the buttons: One swag (a single string
+  hanging in a curve) and All round (ten swags in a ring right round the dress, sewn with one tap). They go on the bodice or
+  the skirt, with smaller pearls on the bodice. Each string keeps its length, so when the skirt flares in a twirl the swags pull
+  up shallower, then drop again; they bridge from fold to fold instead of sinking in. On the bodice they stay below the
+  neckline, and move down if you pick a lower one. Pearls are ivory until dyed (All trimmings or Just one), and a tap anywhere
+  along a string counts. A ring dyes and unpicks as one piece. Saved in the dress link; older links still open. Checked in test
+  renders (satin and velvet ball gowns, three tiers, a velvet mermaid, a silk twirl at four moments, a close-up, a V-neck) and
+  with simulated taps on a phone-sized screen: hung three, dyed one honey, saved, opened the link and got the same dress,
+  unpicked; no errors. On tiers the strings stand a little off the flounces at the sides, and with puff sleeves the ring just
+  touches the cuffs. Only in v2/, not live.
+
 ## Next ideas
 
 ### For the new version (v2), in order
@@ -455,7 +466,7 @@ This file keeps track of what has been done on the dress game and what comes nex
    edge on each) or alternate colors, and a mermaid with tiers only in its flare.
 4. Decorations placed by tapping: bows done 2026-12-21 (Trims drawer), dyed one at a time or all
    together 2026-12-23, three sizes 2026-12-25, tails over the skirt at the waist 2026-12-27. Ribbon roses done
-   2026-12-29, covered buttons 2026-12-31. Next: pearl strands, feathers.
+   2026-12-29, covered buttons 2026-12-31, strings of pearls 2027-01-01. Next: feathers.
    Small thing to tidy: a bow on the bodice can end up on the bare form if the neckline is changed to a lower one.
 5. Overskirts: open-front, draped swags, tiers; color fades and prints.
 
